@@ -75,12 +75,13 @@
       <h2 id="about-title">This phone</h2>
       <p>Your data is encrypted on your PC with a key only this phone has.</p>
       <p class="faint" id="about-copy"></p>
-      <p class="faint">Add this page to your home screen to open it like an app: on iPhone, Share → Add to Home Screen; on Android, ⋮ → Add to Home screen.</p>
-      <details class="small-print">
+      <p class="faint web-only">Add this page to your home screen to open it like an app: on iPhone, Share → Add to Home Screen; on Android, ⋮ → Add to Home screen.</p>
+      <details class="small-print web-only">
         <summary>Opened from the home screen and it asks to pair again?</summary>
         <p class="faint">Some phones keep a home-screen app's storage apart from the browser's. Copy this phone's link here in the browser, then paste it into the home-screen app.</p>
         <button class="btn" type="button" id="copy-link">Copy this phone's link</button>
       </details>
+      <div id="notify" class="notify" hidden></div>
       <div class="sheet-actions">
         <button class="btn danger" type="button" id="forget">Forget this phone</button>
         <button class="btn primary" type="button" id="about-close">Done</button>

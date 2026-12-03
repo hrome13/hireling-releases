@@ -225,3 +225,13 @@ h1 { font-size: clamp(2rem, 3.6vw, 2.9rem); letter-spacing: -0.02em; line-height
   .cmp thead th:first-child { width: 126px; }
   .cmp tr.grp > th > span { left: 10px; }
 }
+
+/* ---------- privacy.html: a page of text ---------- */
+.prose { max-width: 820px; padding-top: 48px; padding-bottom: 64px; }
+.prose h2 { font-size: 1.35rem; margin: 36px 0 12px; }
+.prose ul { padding-left: 1.2em; }
+.prose li { margin-bottom: .7em; color: var(--muted); }
+.prose li b { color: var(--text); }
+.prose .cmp-scroll { margin-bottom: 1em; }
+.cmp.plain { min-width: 640px; }
+.cmp.plain thead th { width: auto; }

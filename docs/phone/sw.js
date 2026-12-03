@@ -2,12 +2,13 @@
 // connection (it then shows the last copy it fetched). Only this page's files
 // are cached: never the relay's answers, which stay encrypted in the page's
 // own storage. Bump VERSION when the list changes.
-const VERSION = "hireling-phone-v1";
+const VERSION = "hireling-phone-v2";
 const SHELL = [
   "./",
   "index.html",
   "app.js",
   "config.js",
+  "example.json",
   "style.css",
   "manifest.webmanifest",
   "icon-192.png",

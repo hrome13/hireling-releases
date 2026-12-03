@@ -300,3 +300,38 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   dialog { margin: auto; }
   .sheet { border-radius: 16px; }
 }
+
+/* ---------- in the iPhone / Android app (phone-app/) ---------- */
+.in-app .web-only { display: none; }
+/* The QR scanner: the camera shows behind the page, so the page turns
+   see-through and only the viewfinder and Cancel stay. */
+html.scanning, html.scanning body { background: transparent !important; }
+html.scanning body > :not(#scanner) { visibility: hidden; }
+#scanner[hidden] { display: none; }
+#scanner {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+  padding: env(safe-area-inset-top, 0px) 24px env(safe-area-inset-bottom, 0px);
+  color: #fff; text-align: center;
+}
+#scanner .scan-frame {
+  width: min(70vw, 280px); aspect-ratio: 1; border-radius: 20px;
+  border: 2px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55);
+}
+#scanner p, #scanner .btn { position: relative; margin: 0; }
+#scanner p { max-width: 280px; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+
+/* The app's notifications: a one-time card on Dues, switches in "This phone". */
+.row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.notify { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.notify h3 { font-size: 1rem; margin: 0 0 6px; }
+.notify .btn { margin-top: 6px; }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.check > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* "See an example" on the pairing screen, and the example's banner. */
+.example-row { margin: 4px 0 0; }
+.banner.info { color: var(--muted); }
+.banner .link { padding: 0 4px; min-height: 0; }

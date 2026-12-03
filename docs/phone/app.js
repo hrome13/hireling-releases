@@ -11,6 +11,11 @@
   const WEEK = 7 * 86400;
   const SHOW = 100;
   const LINK = /^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
+  // In the iPhone / Android app (phone-app/) this page is built in, and the app
+  // adds a QR scanner; on the website none of that is there.
+  const APP = !!(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+  const native = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+  if (APP) document.documentElement.classList.add("in-app");
 
   // ---------- helpers ----------
   const $ = (id) => document.getElementById(id);
@@ -184,6 +189,7 @@
   }
 
   async function refresh() {
+    if (S.state === "example") return render();
     S.pairing = pairing();
     if (!S.pairing) {
       S.snap = null;
@@ -239,7 +245,11 @@
           // Same copy: only the parts that count down need redrawing.
           delete S.built.dues;
           delete S.built.chars;
-        } else setSnap(snap);
+        } else {
+          setSnap(snap);
+          // The widgets and reminders follow the new copy.
+          if (APP) native("plugin:hireling|refresh").catch(() => {});
+        }
         S.state = "ok";
       } catch (e) {
         if (seq !== S.seq) return;
@@ -258,14 +268,19 @@
     unpaired: () => ({
       title: "Pair this phone",
       body: `<p>Open Hireling on your PC → <b>Phone</b>, and scan the QR code.</p><p class="faint">Your guild dues, what your characters know, where your items are and your characters then show here, updated after each game session.</p>`,
+      scan: APP,
       paste: true,
+      example: true,
     }),
     off: () => ({ title: "Not switched on yet", body: `<p>The phone service isn't switched on yet.</p><p class="faint">Hireling's relay for the phone page hasn't been set up. This page will work once it is; your pairing is kept.</p>` }),
     loading: () => ({ title: "", body: `<p class="faint">Fetching your copy…</p>` }),
     missing: () => ({ title: "Nothing here yet", body: `<p>Nothing sent yet — play a session or press <b>Send now</b> in Hireling.</p><p class="faint">If you stopped sending to this phone in Hireling, pair it again there.</p>`, retry: true }),
-    badKey: () => ({ title: "Pair again", body: `<p>This link's key doesn't match; scan the QR code again.</p><p class="faint">Hireling → Phone shows the current code. Pairing a new phone there makes a new key.</p>`, paste: true }),
+    badKey: () => ({ title: "Pair again", body: `<p>This link's key doesn't match; scan the QR code again.</p><p class="faint">Hireling → Phone shows the current code. Pairing a new phone there makes a new key.</p>`, scan: APP, paste: true }),
     notCopy: () => ({ title: "Can't read this copy", body: `<p>What the phone service sent isn't a Hireling copy this page can read. Send it again from Hireling, or scan the QR code again.</p>`, retry: true, paste: true }),
-    newer: () => ({ title: "Update this page", body: `<p>Made by a newer Hireling — reload this page.</p>`, reload: true }),
+    newer: () =>
+      APP
+        ? { title: "Update this app", body: `<p>Made by a newer Hireling — update this app to read it.</p>` }
+        : { title: "Update this page", body: `<p>Made by a newer Hireling — reload this page.</p>`, reload: true },
     offline: () => ({ title: "Can't connect", body: `<p>Can't reach Hireling's phone service. Check your connection and try again.</p>`, retry: true }),
     failed: () => ({ title: "Can't fetch your copy", body: `<p>The phone service answered ${esc(S.httpStatus)}. Try again in a minute.</p>`, retry: true }),
   };
@@ -277,6 +292,8 @@
       ${m.body}
       ${m.retry ? `<button class="btn primary" type="button" data-act="retry">Try again</button>` : ""}
       ${m.reload ? `<button class="btn primary" type="button" data-act="reload">Reload</button>` : ""}
+      ${m.scan ? `<button class="btn primary" type="button" data-act="scan">Scan the QR code</button><p class="faint small" id="scan-msg" role="status"></p>` : ""}
+      ${m.example ? `<p class="example-row"><button class="link" type="button" data-act="example">See an example first</button></p>` : ""}
       ${m.paste ? `<div class="paste"><label for="paste-link" class="faint">Or paste the link from Hireling</label><div class="paste-row"><input id="paste-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#…"><button class="btn" type="button" data-act="paste">Use it</button></div><p class="faint small" id="paste-msg"></p></div>` : ""}
     </div>`;
   }
@@ -289,9 +306,11 @@
       case "failed":
         return ["warn", `Couldn't refresh (the phone service answered ${S.httpStatus}) — showing the copy from ${when}`];
       case "newer":
-        return ["warn", "Made by a newer Hireling — reload this page"];
+        return ["warn", APP ? "Made by a newer Hireling — update this app" : "Made by a newer Hireling — reload this page"];
       case "off":
         return ["warn", "The phone service isn't switched on yet"];
+      case "example":
+        return ["info", "An example, with made-up characters."];
       default:
         return null;
     }
@@ -303,13 +322,14 @@
     $("refresh").hidden = !S.pairing;
     const snap = S.snap;
     const showData = !!snap && !["unpaired", "missing", "badKey", "notCopy"].includes(S.state);
-    $("from").textContent = showData ? `From ${snap.machineName || "your PC"} · ${since(snap.madeMs)}` : "";
+    $("from").textContent = !showData ? "" : S.state === "example" ? "Example" : `From ${snap.machineName || "your PC"} · ${since(snap.madeMs)}`;
     const b = showData ? bannerText() : null;
     const banner = $("banner");
     banner.hidden = !b;
     if (b) {
       banner.className = `banner ${b[0]}`;
       banner.textContent = b[1];
+      if (S.state === "example") banner.insertAdjacentHTML("beforeend", ` <button class="link" type="button" data-act="example-end">Pair this phone</button>`);
     }
     $("tabs").hidden = !showData;
     document.body.classList.toggle("has-tabs", showData);
@@ -468,6 +488,7 @@
     }
     const cards = d.guilds.map((g) => guildCardHtml(g, d)).join("") + extra.map((r) => `<section class="card" data-guild="${r.guildId}"><div class="card-head"><span class="dot none"></span><h2>${esc(r.guild)}</h2></div>${officerHtml(r.guildId)}</section>`).join("");
     el.innerHTML =
+      notifyCardHtml() +
       head +
       sub +
       (cards ||
@@ -669,6 +690,172 @@
     });
   }
 
+  async function pairWith(p) {
+    savePairing(p);
+    endExample();
+    S.snap = null;
+    S.built = {};
+    S.pairing = pairing();
+    tellNative();
+    if (await showCached()) S.state = "ok";
+    return refresh();
+  }
+
+  // ---------- the app's QR scanner (tauri-plugin-barcode-scanner) ----------
+  // "Windowed": the camera shows behind this page, which turns see-through and
+  // draws the viewfinder and Cancel on top (the plugin's own full-screen view
+  // has no way out on iPhone).
+  let scanning = false;
+  function showScanner(on) {
+    let el = $("scanner");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "scanner";
+      el.innerHTML = `<div class="scan-frame" aria-hidden="true"></div>
+        <p>Point the camera at the QR code in Hireling → <b>Phone</b></p>
+        <button class="btn" type="button" data-act="scan-cancel">Cancel</button>`;
+      document.body.append(el);
+    }
+    el.hidden = !on;
+    document.documentElement.classList.toggle("scanning", on);
+  }
+  async function scanCode() {
+    if (!APP || scanning) return;
+    const say = (t) => {
+      const el = $("scan-msg");
+      if (el) el.textContent = t;
+    };
+    say("");
+    let camera;
+    try {
+      camera = (await native("plugin:barcode-scanner|check_permissions")).camera;
+      if (camera !== "granted" && camera !== "denied") camera = (await native("plugin:barcode-scanner|request_permissions")).camera;
+    } catch (e) {
+      return say(`Couldn't use the camera: ${e}. Paste the link from Hireling instead.`);
+    }
+    if (camera !== "granted") return say("Hireling isn't allowed to use the camera. Turn it on in Settings → Hireling, or paste the link from Hireling below.");
+    scanning = true;
+    showScanner(true);
+    let result;
+    try {
+      result = await native("plugin:barcode-scanner|scan", { formats: ["QR_CODE"], windowed: true });
+    } catch (e) {
+      const why = String(e);
+      if (/cancel/i.test(why)) return;
+      if (/no camera/i.test(why)) return say("There's no camera here. Paste the link from Hireling below.");
+      return say(`Couldn't scan: ${why}`);
+    } finally {
+      scanning = false;
+      showScanner(false);
+    }
+    const p = parseLink(result && result.content);
+    if (!p) return say("That isn't Hireling's QR code. Open Hireling on your PC → Phone and scan the code there.");
+    return pairWith(p);
+  }
+
+  // ---------- an example, for a look before pairing (and for App Review) ----------
+  /** The example's times moved so it was made just now (as dev/phone/test.mjs does). */
+  function freshExample(snap) {
+    const shiftS = Math.round(Date.now() / 1000 - snap.madeMs / 1000);
+    const SECS = new Set(["weekStart", "weekEnd", "now", "time", "start", "dataUntil", "nextLesson", "researchNext"]);
+    const walk = (v) => {
+      if (Array.isArray(v)) return v.forEach(walk);
+      if (!v || typeof v !== "object") return;
+      for (const [k, x] of Object.entries(v)) {
+        if (typeof x === "number" && k.endsWith("Ms")) v[k] = x + shiftS * 1000;
+        else if (typeof x === "number" && SECS.has(k)) v[k] = x + shiftS;
+        else walk(x);
+      }
+    };
+    walk(snap);
+    return snap;
+  }
+  async function showExample() {
+    let snap;
+    try {
+      const res = await fetch("example.json", { cache: "no-cache" });
+      snap = freshExample(await res.json());
+    } catch (_) {
+      return;
+    }
+    S.seq++;
+    S.busy = false;
+    S.fetchedMs = null;
+    setSnap(snap);
+    S.state = "example";
+    S.tab = "dues";
+    // The app's widgets show made-up data too while the example is open.
+    if (APP) native("plugin:hireling|example", { on: true }).catch(() => {});
+    window.scrollTo(0, 0);
+    render();
+  }
+  function endExample() {
+    if (S.state !== "example") return;
+    S.state = "unpaired";
+    if (APP) native("plugin:hireling|example", { on: false }).catch(() => {});
+  }
+
+  // ---------- the app's native side: widgets and notifications ----------
+  // The app's widgets and notification extension fetch the copy themselves,
+  // so they get the pairing too. Notifications are scheduled natively from
+  // each copy (tauri-plugin-hireling); this page only switches them on and off.
+  const NOTE = { status: null, dues: true, timers: true, sales: true };
+  const NOTE_ASKED = "hireling.phone.notifyAsked";
+  function tellNative() {
+    if (!APP) return;
+    const p = S.pairing;
+    native("plugin:hireling|set_pairing", p ? { id: p.id, key: p.key, relay: relayBase() } : {}).catch(() => {});
+  }
+  async function loadNotify() {
+    if (!APP) return;
+    try {
+      Object.assign(NOTE, await native("plugin:hireling|notifications"));
+    } catch (_) {
+      NOTE.status = null;
+    }
+  }
+  const NOTE_WHAT = "A reminder before guild dues are due if a guild is short, when research or a riding lesson is done, and what sold after a game session.";
+  function notifyCardHtml() {
+    if (!APP || NOTE.status !== "ask" || store.get(NOTE_ASKED)) return "";
+    return `<section class="card notify-card"><h2>Reminders on this phone</h2><p class="faint">${NOTE_WHAT}</p>
+      <div class="row-btns"><button class="btn primary" type="button" data-act="notify-on">Turn on notifications</button><button class="btn quiet" type="button" data-act="notify-later">Not now</button></div></section>`;
+  }
+  const WANTS = [
+    ["dues", "Dues reminder", "Before the week ends, if a guild is short (the hours before are set per guild in Hireling)"],
+    ["timers", "Timers done", "Research and riding lessons"],
+    ["sales", "Sales after a session", "What sold, when Hireling sends the copy"],
+  ];
+  function drawNotify() {
+    const el = $("notify");
+    if (!el) return;
+    el.hidden = !APP || !NOTE.status;
+    if (el.hidden) return;
+    el.innerHTML =
+      `<h3>Notifications</h3>` +
+      (NOTE.status === "allowed"
+        ? WANTS.map(([k, l, d]) => `<label class="check"><input type="checkbox" data-want="${k}" ${NOTE[k] ? "checked" : ""}><span><span>${l}</span><span class="faint small">${d}</span></span></label>`).join("")
+        : NOTE.status === "denied"
+          ? `<p class="faint small">Notifications are off for Hireling in the iPhone's settings.</p><button class="btn" type="button" data-act="notify-settings">Open Settings</button>`
+          : `<p class="faint small">${NOTE_WHAT}</p><button class="btn" type="button" data-act="notify-on">Turn on notifications</button>`);
+  }
+  async function notifyOn() {
+    store.set(NOTE_ASKED, true);
+    try {
+      Object.assign(NOTE, await native("plugin:hireling|enable_notifications"));
+    } catch (_) {}
+    delete S.built.dues;
+    drawNotify();
+    render();
+  }
+  document.addEventListener("change", async (ev) => {
+    const k = ev.target.dataset && ev.target.dataset.want;
+    if (!k || !APP) return;
+    try {
+      Object.assign(NOTE, await native("plugin:hireling|set_wants", { [k]: ev.target.checked }));
+    } catch (_) {}
+    drawNotify();
+  });
+
   document.addEventListener("click", async (ev) => {
     const tabBtn = ev.target.closest("#tabs [data-tab]");
     if (tabBtn) return showTab(tabBtn.dataset.tab);
@@ -683,13 +870,24 @@
         $("paste-msg").textContent = "That isn't a Hireling phone link. It ends with # and two long codes.";
         return;
       }
-      savePairing(p);
+      return pairWith(p);
+    }
+    if (a === "scan") return scanCode();
+    if (a === "notify-on") return notifyOn();
+    if (a === "example") return showExample();
+    if (a === "example-end") {
+      endExample();
       S.snap = null;
       S.built = {};
-      S.pairing = pairing();
-      if (await showCached()) S.state = "ok";
       return refresh();
     }
+    if (a === "notify-later") {
+      store.set(NOTE_ASKED, true);
+      t.closest(".notify-card")?.remove();
+      return;
+    }
+    if (a === "notify-settings") return native("plugin:barcode-scanner|open_app_settings").catch(() => {});
+    if (a === "scan-cancel") return native("plugin:barcode-scanner|cancel").catch(() => {});
     if (a === "officer") {
       const gid = Number(t.dataset.gid);
       const o = (ui.officer[gid] ||= { open: false, week: null, q: "" });
@@ -763,7 +961,9 @@
   }
   $("more").addEventListener("click", () => {
     const s = S.snap;
-    $("about-copy").textContent = s
+    $("about-copy").textContent = S.state === "example"
+      ? "This is an example with made-up characters, not your data. Pair this phone to see yours."
+      : s
       ? `This copy was made ${fmtWhen(s.madeMs / 1000)} by Hireling ${s.appVersion || ""} on ${s.machineName || "your PC"}${S.fetchedMs ? `, fetched ${since(S.fetchedMs)}` : ""}.`
       : S.pairing
         ? "Paired, nothing shown yet."
@@ -772,6 +972,8 @@
     $("copy-link").disabled = !S.pairing;
     $("forget").disabled = !S.pairing;
     disarmForget();
+    drawNotify();
+    loadNotify().then(drawNotify);
     if (about.showModal) about.showModal();
     else about.setAttribute("open", "");
   });
@@ -800,6 +1002,7 @@
     store.del(COPY_KEY);
     S.seq++;
     S.pairing = null;
+    tellNative();
     S.snap = null;
     S.built = {};
     S.fetchedMs = null;
@@ -819,7 +1022,7 @@
   });
   // Keep "· 5 min ago" honest while the page stays open.
   setInterval(() => {
-    if (document.visibilityState === "visible" && S.snap) $("from").textContent = S.state === "unpaired" ? "" : `From ${S.snap.machineName || "your PC"} · ${since(S.snap.madeMs)}`;
+    if (document.visibilityState === "visible" && S.snap && S.state !== "example") $("from").textContent = S.state === "unpaired" ? "" : `From ${S.snap.machineName || "your PC"} · ${since(S.snap.madeMs)}`;
   }, 30000);
 
   // A new link opened while the page is open (no reload).
@@ -830,7 +1033,9 @@
     S.snap = null;
     S.built = {};
     S.fetchedMs = null;
+    endExample();
     S.pairing = pairing();
+    tellNative();
     S.state = (await showCached()) ? "ok" : "loading";
     refresh();
   });
@@ -839,10 +1044,14 @@
   async function start() {
     takeLinkFromAddress();
     S.pairing = pairing();
+    tellNative();
+    if (APP) native("plugin:hireling|example", { on: false }).catch(() => {}); // left open last time
+    await loadNotify();
     if (S.pairing && (await showCached())) S.state = relayBase() ? "ok" : "off";
     render();
     await refresh();
   }
-  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  // (The app has the page built in and can't run a service worker anyway.)
+  if (!APP && "serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
   start();
 })();

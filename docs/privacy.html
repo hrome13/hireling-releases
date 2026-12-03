@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · Hireling</title>
+  <meta name="description" content="What Hireling and the Hireling iPhone app send anywhere: no accounts, no analytics, no tracking.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="img/icon.png">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 7v8m-3.5-3.5L12 15l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Hireling
+      </a>
+      <nav class="top-nav">
+        <a class="button small" href="./#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap prose">
+    <h1>Privacy</h1>
+    <p class="lead">Hireling and the Hireling iPhone app have no accounts, no analytics, no ads and no tracking. Nothing about you is collected, sold or shared. This page lists everything they send anywhere.</p>
+    <p class="quiet">Last updated 3 December 2026.</p>
+
+    <h2>The iPhone app</h2>
+    <ul>
+      <li><b>What it shows</b> is a copy that Hireling on your PC sends after each game session: your guild dues, what your characters know, where your items are, and your characters. Hireling encrypts it on your PC with a key that only your phone has. The key reaches the phone in the QR code you scan, and never goes anywhere else.</li>
+      <li><b>Where the copy waits</b> is Hireling's relay, a small service on Cloudflare. It stores the encrypted copy under a random name, and can't read it. A copy nobody updates is deleted after 60 days; stopping or pairing a different phone in Hireling deletes it straight away.</li>
+      <li><b>On your phone</b>, the app keeps the encrypted copy and the key so it works offline, and the widgets and notifications are made on the phone from that copy. Deleting the app, or <b>Forget this phone</b> in the app, removes them.</li>
+      <li><b>Notifications</b>, if you turn them on: reminders (dues, research, riding) are scheduled on the phone. So the app can be told a new copy is in, the relay keeps this phone's push token (an address Apple gives the app on your phone, which identifies nothing else), and learns whether a copy has new sales, so the "new sales" notification shows. The app writes what sold itself, from the copy it decrypts. Apple delivers the notification. Forgetting the phone, or deleting the app, removes the token.</li>
+      <li><b>The camera</b> is used only to scan Hireling's QR code, when you tap <b>Scan the QR code</b>. Nothing it sees is stored or sent.</li>
+      <li>The app has no analytics or crash reporting of its own. If you share crash reports with developers in your iPhone's settings, Apple may pass them on; they don't include your Hireling data.</li>
+    </ul>
+
+    <h2>Hireling on your PC</h2>
+    <p>It runs on your computer and keeps what it knows there: your addons, their settings, your characters, sales, guild history, notes and everything it works out from them. It connects to:</p>
+    <div class="cmp-scroll">
+      <table class="cmp plain">
+        <thead><tr><th>Where</th><th>When</th><th>What's sent</th></tr></thead>
+        <tbody>
+          <tr><th>ESOUI's addon list and download servers</th><td>Checking for updates, browsing, installing</td><td>Which addon lists and files it asks for. No account, nothing about you.</td></tr>
+          <tr><th>ESOUI's author API</th><td>Only if you publish your own addon from Hireling</td><td>Your addon and the ESOUI token you entered (kept in your system's keychain).</td></tr>
+          <tr><th>Tamriel Trade Centre</th><td>Refreshing TTC prices, if you use it</td><td>A request for the public price table for your region.</td></tr>
+          <tr><th>GitHub</th><td>Checking for a new version of Hireling</td><td>A request for the latest version's details.</td></tr>
+          <tr><th>Hireling's feedback service</th><td>Only when you press Send in Send feedback</td><td>What you typed, a contact name if you gave one, and the setup details and log lines shown to you first, if you leave them ticked (account and character names and your user folder are taken out). It becomes a public GitHub issue.</td></tr>
+          <tr><th>Hireling's phone relay</th><td>Only after you pair a phone</td><td>The encrypted copy described above. Like any website, the relay sees the IP address that connects to it (your PC's, and your phone's when it fetches); it keeps only a count of uploads per address for the hour, to stop abuse.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Requests identify themselves as Hireling with its version (the User-Agent), nothing else.</p>
+    <p>With <b>Sync PCs</b> on, copies go to the cloud folder <i>you</i> pick (your own OneDrive, Dropbox, iCloud Drive or Google Drive) and nowhere else. Share codes and exported setups only leave your computer if you send them to someone, and they never contain your account names. Hireling keeps its own log of problems in its cache folder; it stays on your PC unless you include it in Send feedback.</p>
+
+    <h2>Questions</h2>
+    <p><a href="https://github.com/hrome13/hireling-releases/issues/new/choose">Open an issue on GitHub</a>.</p>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <span class="brand small">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 7v8m-3.5-3.5L12 15l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Hireling
+      </span>
+      <p>Not made by or affiliated with ZeniMax Online Studios or ESOUI. The Elder Scrolls Online is a trademark of ZeniMax Media.</p>
+      <a href="./">Home</a>
+    </div>
+  </footer>
+</body>
+</html>
