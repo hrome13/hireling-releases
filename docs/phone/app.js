@@ -496,7 +496,7 @@
     setWidths(el);
   }
 
-  // ---------- Knows ----------
+  // ---------- Knowledge ----------
   const CAT_LABEL = { recipes: "Recipe", plans: "Furnishing plan", motifs: "Motif" };
   const CAT_CHIP = { recipes: "Recipes", plans: "Furnishing plans", motifs: "Motifs" };
   const catLabel = (c) => CAT_LABEL[c] || String(c || "").replace(/^./, (x) => x.toUpperCase());
