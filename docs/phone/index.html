@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Hireling</title>
+  <meta name="description" content="Your ESO guild dues, characters and items from Hireling, on your phone.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#16181c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Hireling">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-state="loading">
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7v8m-3.5-3.5L12 15l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="brand-text">
+          <div class="brand-name">Hireling</div>
+          <div class="from" id="from"></div>
+        </div>
+      </div>
+      <button class="icon-btn" id="refresh" type="button" aria-label="Refresh" title="Refresh">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="icon-btn" id="more" type="button" aria-label="About this page" title="About this page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+  </header>
+
+  <main id="main">
+    <section class="view" id="v-dues" data-tab="dues"></section>
+    <section class="view" id="v-knows" data-tab="knows" hidden></section>
+    <section class="view" id="v-items" data-tab="items" hidden></section>
+    <section class="view" id="v-chars" data-tab="chars" hidden></section>
+    <section class="view" id="v-msg" hidden></section>
+  </main>
+
+  <nav class="tabs" id="tabs" aria-label="Pages">
+    <button type="button" data-tab="dues" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v9M9.5 10c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Dues</span>
+    </button>
+    <button type="button" data-tab="knows">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9h6M9 12.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Knows</span>
+    </button>
+    <button type="button" data-tab="items">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 8.5 12 13l8-4.5M12 13v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Items</span>
+    </button>
+    <button type="button" data-tab="chars">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Characters</span>
+    </button>
+  </nav>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <div class="sheet">
+      <h2 id="about-title">This phone</h2>
+      <p>Your data is encrypted on your PC with a key only this phone has.</p>
+      <p class="faint" id="about-copy"></p>
+      <p class="faint">Add this page to your home screen to open it like an app: on iPhone, Share → Add to Home Screen; on Android, ⋮ → Add to Home screen.</p>
+      <details class="small-print">
+        <summary>Opened from the home screen and it asks to pair again?</summary>
+        <p class="faint">Some phones keep a home-screen app's storage apart from the browser's. Copy this phone's link here in the browser, then paste it into the home-screen app.</p>
+        <button class="btn" type="button" id="copy-link">Copy this phone's link</button>
+      </details>
+      <div class="sheet-actions">
+        <button class="btn danger" type="button" id="forget">Forget this phone</button>
+        <button class="btn primary" type="button" id="about-close">Done</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
