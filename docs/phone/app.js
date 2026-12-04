@@ -365,6 +365,56 @@
       S.built[tab] = true;
     }
     if (changed) window.scrollTo(0, S.scroll[tab] || 0);
+    if (S.focus) focusCard();
+  }
+
+  // ---------- opened from a widget ----------
+  // A widget's tap opens the app with hireling://open?tab=…&char=…, which the
+  // native side keeps until it's taken: at start, on coming back, and when the
+  // native side nudges (window.hirelingOpened).
+  async function takeOpened() {
+    if (!APP) return;
+    const url = await native("plugin:hireling|opened").catch(() => null);
+    if (typeof url !== "string") return;
+    let q;
+    try {
+      q = new URL(url).searchParams;
+    } catch {
+      return;
+    }
+    const tab = q.get("tab");
+    if (!VIEWS[tab]) return;
+    const char = tab === "chars" ? q.get("char") || null : null;
+    S.focus = char;
+    if (S.tab !== tab) S.scroll[S.tab] = window.scrollY;
+    S.scroll[tab] = 0;
+    S.tab = tab;
+    closeAbout();
+    render();
+    // The page from its top (with a character, at its card: focusCard).
+    if (!char) window.scrollTo(0, 0);
+  }
+  window.hirelingOpened = takeOpened;
+
+  /** Scrolls to the character a widget was showing, and marks it a moment. */
+  function focusCard() {
+    if (S.tab !== "chars") return void (S.focus = null);
+    const card = [...document.querySelectorAll("#v-chars .ch[data-char]")].find((c) => c.dataset.char === S.focus);
+    if (!card) {
+      // Built and not there (renamed, or gone): the top of the page.
+      if (S.built.chars) {
+        S.focus = null;
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+    S.focus = null;
+    // Just below the header (taller with the example's banner).
+    const top = document.querySelector(".top").getBoundingClientRect().bottom;
+    window.scrollTo(0, Math.max(0, window.scrollY + card.getBoundingClientRect().top - top - 12));
+    card.classList.remove("flash");
+    void card.offsetWidth; // restart the animation
+    card.classList.add("flash");
   }
 
   const setWidths = (root) => {
@@ -501,16 +551,34 @@
   const CAT_CHIP = { recipes: "Recipes", plans: "Furnishing plans", motifs: "Motifs" };
   const catLabel = (c) => CAT_LABEL[c] || String(c || "").replace(/^./, (x) => x.toUpperCase());
 
+  // The characters whose knowledge you care about (your crafters), kept on
+  // this phone. Until you choose, whoever knows the most motifs. None chosen:
+  // everyone, as before there was a choice.
+  const CRAFTERS = "hireling.phone.crafters";
+  function crafters() {
+    const chars = S.snap.knowledgeCharacters || [];
+    if (chars.length < 2) return [];
+    const names = chars.map((c) => c.name);
+    const saved = store.get(CRAFTERS);
+    if (Array.isArray(saved)) return saved.filter((n) => names.includes(n));
+    const n = (c, k) => Number(c.known && c.known[k]) || 0;
+    const most = [...chars].sort((a, b) => n(b, "motifs") - n(a, "motifs") || n(b, "recipes") + n(b, "plans") - n(a, "recipes") - n(a, "plans"))[0];
+    return [most.name];
+  }
+
   function renderKnows(el) {
     const list = S.snap.knowledge || [];
     const k = ui.knows;
     const cats = [...new Set(list.map((i) => i.category))].filter(Boolean).sort((a, b) => (CAT_CHIP[a] ? 0 : 1) - (CAT_CHIP[b] ? 0 : 1) || a.localeCompare(b));
     if (k.cat && !cats.includes(k.cat)) k.cat = "";
     const chars = S.snap.knowledgeCharacters || [];
+    const mine = crafters();
+    const missLabel = mine.length === 1 ? `Only ones ${esc(mine[0])} doesn't know` : mine.length ? "Only ones one of your crafters doesn't know" : "Only ones someone doesn't know";
     el.innerHTML = `
+      ${chars.length > 1 ? `<div class="crafters"><p class="faint small">Your crafters</p><div class="chips" role="group" aria-label="Your crafters">${chars.map((c) => `<button type="button" data-act="crafter" data-name="${esc(c.name)}" aria-pressed="${mine.includes(c.name)}">${esc(c.name)}</button>`).join("")}</div></div>` : ""}
       <input class="search" type="search" id="kq" placeholder="Search motifs, recipes and plans" value="${esc(k.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search motifs, recipes and plans">
       <div class="chips" role="group" aria-label="Category">${[["", "All"], ...cats.map((c) => [c, CAT_CHIP[c] || catLabel(c)])].map(([c, l]) => `<button type="button" data-act="cat" data-cat="${esc(c)}" aria-pressed="${k.cat === c}">${esc(l)}</button>`).join("")}</div>
-      <label class="toggle"><input type="checkbox" id="kmiss" ${k.missing ? "checked" : ""}><span>Only ones someone doesn't know</span></label>
+      <label class="toggle"><input type="checkbox" id="kmiss" ${k.missing ? "checked" : ""}><span>${missLabel}</span></label>
       <div class="list" id="klist"></div>
       ${chars.length ? `<p class="faint small foot">${plural(chars.length, "character")} · from Character Knowledge, as of each one's last logout.</p>` : ""}`;
     knowsList();
@@ -521,11 +589,13 @@
     const list = S.snap.knowledge || [];
     const k = ui.knows;
     const ws = words(k.q);
+    const mine = crafters();
+    const lacks = (i) => (mine.length ? mine.some((n) => (i.unknownBy || []).includes(n)) : !!(i.unknownBy && i.unknownBy.length));
     const out = [];
     let total = 0;
     for (const i of list) {
       if (k.cat && i.category !== k.cat) continue;
-      if (k.missing && !(i.unknownBy && i.unknownBy.length)) continue;
+      if (k.missing && !lacks(i)) continue;
       if (ws.length && !matches(i._s, ws)) continue;
       total++;
       if (out.length < SHOW) out.push(i);
@@ -546,6 +616,17 @@
         .map((i) => {
           const kb = i.knownBy || [];
           const ub = i.unknownBy || [];
+          if (mine.length) {
+            // Your crafters first; anyone else who knows it, quietly.
+            const have = mine.filter((n) => kb.includes(n));
+            const lack = mine.filter((n) => ub.includes(n));
+            const others = kb.filter((n) => !mine.includes(n));
+            return `<div class="row k-row"><div class="grow"><div class="name">${esc(i.name)}</div>
+            ${have.length ? `<div class="who"><span class="faint">Known by</span> ${esc(have.join(", "))}</div>` : ""}
+            ${lack.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${esc(lack.join(", "))}</span></div>` : ""}
+            ${others.length ? `<div class="who faint">Also known by ${esc(others.join(", "))}</div>` : ""}</div>
+            <span class="tag">${esc(catLabel(i.category))}</span></div>`;
+          }
           return `<div class="row k-row"><div class="grow"><div class="name">${esc(i.name)}</div>
             <div class="who">${kb.length ? `<span class="faint">Known by</span> ${esc(kb.join(", "))}` : `<span class="c-upd">No character knows this</span>`}</div>
             ${ub.length && kb.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${esc(ub.join(", "))}</span></div>` : ""}
@@ -598,6 +679,33 @@
   }
 
   // ---------- Characters ----------
+  const CRAFT_SHORT = { Blacksmithing: "Smithing", "Jewelry Crafting": "Jewelry" };
+  /** One research craft at `now` (Unix seconds), as HirelingKit's Glance.Craft
+      works it out for the widgets: research done since the copy frees its slot,
+      and its item if that has more to learn. */
+  function craftAt(x, now) {
+    const run = x.running || [];
+    const busy = run.filter((r) => r.endsAt > now).length;
+    const done = run.filter((r) => r.endsAt <= now);
+    const free = x.slots == null ? 0 : Math.max(0, x.slots - busy);
+    const startable = (x.linesOpen || 0) + done.filter((r) => r.opensLine).length;
+    const withItem = x.linesWithItem == null ? Infinity : x.linesWithItem + done.filter((r) => r.opensLine && r.hasItem).length;
+    const toStart = Math.min(free, startable);
+    return {
+      busy,
+      toStart,
+      ready: Math.min(toStart, withItem),
+      learned: x.known != null && x.known + done.length >= x.total && busy === 0,
+      next: run.map((r) => r.endsAt).filter((t) => t > now).sort((a, b) => a - b)[0],
+    };
+  }
+  /** Where an item is, as CraftStore says ("Bank", a character's name, …). */
+  const place = (o, who) => (o === who ? "your bags" : o === "Bank" ? "the bank" : o === "House Bank" ? "house storage" : o === "Guildbank" ? "the guild bank" : `${o}'s bags`);
+  /** Three places at most: "a, b and 4 more places" past that (as HirelingKit's Say.few). */
+  const few = (xs) => (xs.length > 3 ? [...xs.slice(0, 2), `${xs.length - 2} more places`] : xs);
+  /** "a", "a and b", "a, b and c". */
+  const andList = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || "");
+
   function renderChars(el) {
     const r = S.snap.characters || { characters: [] };
     const now = nowS();
@@ -618,6 +726,7 @@
       return `${when ? `<div>${when}</div>` : ""}<div class="faint small">${esc(stats)}</div>`;
     };
     const research = (c) => {
+      if (c.researchCrafts && c.researchCrafts.length) return crafts(c);
       const bits = [];
       if (c.researching) {
         const next = c.researchNext;
@@ -626,6 +735,27 @@
       if (c.researchDone) bits.push(`<span class="c-upd">${c.researchDone} finished</span>`);
       return bits.length ? bits.map((b) => `<div>${b}</div>`).join("") : `<span class="faint">none</span>`;
     };
+    // Each craft, as the Research widget shows it: its slots (filled for
+    // running), then what to do: start some (and where the items are), get an
+    // item, wait, or nothing ever.
+    const crafts = (c) =>
+      `<div class="crafts">${c.researchCrafts
+        .map((x) => {
+          const k = craftAt(x, now);
+          const pips = Array.from({ length: Math.min(x.slots || 0, 3) }, (_, i) => `<i class="pip${i < k.busy ? " on" : ""}"></i>`).join("");
+          const where = (x.itemsWhere || []).map((o) => place(o, c.name));
+          const what = k.ready
+            ? `<b class="c-upd">${k.ready} to start</b>${where.length ? ` <span class="faint small">in ${esc(andList(few(where)))}</span>` : ""}`
+            : k.learned
+              ? `<span class="c-ok">all learned</span>`
+              : k.toStart
+                ? `<span class="faint">${k.toStart} free, no items</span>`
+                : k.next
+                  ? `<span class="faint">next done in ${esc(inTime(k.next - now))}</span>`
+                  : `<span class="faint">–</span>`;
+          return `<span class="cr-name">${esc(CRAFT_SHORT[x.craft] || x.craft)}</span><span class="pips">${pips}</span><span class="cr-what">${what}</span>`;
+        })
+        .join("")}</div>`;
     const bags = (c) => {
       if (c.spaceMax == null) return `<span class="faint">–</span>`;
       const pct = c.spaceMax ? ((c.spaceUsed || 0) / c.spaceMax) * 100 : 0;
@@ -644,8 +774,8 @@
           <dl class="facts">
             <div><dt>Bags</dt><dd>${bags(c)}</dd></div>
             <div><dt>Riding</dt><dd>${riding(c)}</dd></div>
-            <div><dt>Research</dt><dd>${research(c)}</dd></div>
             <div><dt>Skill points</dt><dd>${sp(c)}${shards ? `<div class="faint small">${esc(shards[0])} skyshards</div>` : ""}</dd></div>
+            <div${c.researchCrafts && c.researchCrafts.length ? ` class="wide"` : ""}><dt>Research</dt><dd>${research(c)}</dd></div>
           </dl>
         </section>`;
       })
@@ -757,7 +887,7 @@
   /** The example's times moved so it was made just now (as dev/phone/test.mjs does). */
   function freshExample(snap) {
     const shiftS = Math.round(Date.now() / 1000 - snap.madeMs / 1000);
-    const SECS = new Set(["weekStart", "weekEnd", "now", "time", "start", "dataUntil", "nextLesson", "researchNext"]);
+    const SECS = new Set(["weekStart", "weekEnd", "now", "time", "start", "dataUntil", "nextLesson", "researchNext", "endsAt"]);
     const walk = (v) => {
       if (Array.isArray(v)) return v.forEach(walk);
       if (!v || typeof v !== "object") return;
@@ -822,7 +952,7 @@
   }
   const WANTS = [
     ["dues", "Dues reminder", "Before the week ends, if a guild is short (the hours before are set per guild in Hireling)"],
-    ["timers", "Timers done", "Research and riding lessons"],
+    ["timers", "Timers done", "Riding lessons for every character; research for the one your Timers widget shows (at first, whoever researches most)"],
     ["sales", "Sales after a session", "What sold, when Hireling sends the copy"],
   ];
   function drawNotify() {
@@ -898,6 +1028,12 @@
       const gid = Number(t.dataset.gid);
       ui.officer[gid].week = Number(t.dataset.week);
       return redrawOfficer(gid);
+    }
+    if (a === "crafter") {
+      const n = t.dataset.name;
+      const mine = crafters();
+      store.set(CRAFTERS, mine.includes(n) ? mine.filter((x) => x !== n) : [...mine, n]);
+      return renderKnows($("v-knows"));
     }
     if (a === "cat") {
       ui.knows.cat = t.dataset.cat;
@@ -1017,6 +1153,7 @@
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
+    takeOpened();
     if (S.pairing && !S.busy && Date.now() - S.lastTry > 15000) refresh();
     else render();
   });
@@ -1049,6 +1186,7 @@
     await loadNotify();
     if (S.pairing && (await showCached())) S.state = relayBase() ? "ok" : "off";
     render();
+    await takeOpened();
     await refresh();
   }
   // (The app has the page built in and can't run a service worker anyway.)
