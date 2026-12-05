@@ -15,6 +15,11 @@
   // adds a QR scanner; on the website none of that is there.
   const APP = !!(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
   const native = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+  /** A tap felt in the hand (the app only): "light", "select" or "success". */
+  const haptic = (kind) => APP && native("plugin:hireling|haptic", { kind }).catch(() => {});
+  // In the app the page is the whole screen, so it doesn't zoom (the website
+  // still does, for whoever needs it).
+  if (APP) document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
   if (APP) document.documentElement.classList.add("in-app");
 
   // ---------- helpers ----------
@@ -45,7 +50,31 @@
     return `${Math.max(1, Math.round(secs / 60))} min left`;
   }
   const words = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
+  // ESO accounts ("@name") in the order Hireling lists them: by name, none last.
+  const byAccount = (a, b) => (!a || !b ? !a - !b : a.localeCompare(b, undefined, { sensitivity: "base" }));
+  /** [[account, items]] in account order. */
+  function byAcct(list, acctOf) {
+    const m = new Map();
+    for (const x of list) {
+      const a = acctOf(x) || "";
+      if (!m.has(a)) m.set(a, []);
+      m.get(a).push(x);
+    }
+    return [...m.entries()].sort((x, y) => byAccount(x[0], y[0]));
+  }
+  const acctHead = (name, sub) => `<div class="acct-head"><span class="acct-name">${esc(name || "Other")}</span>${sub ? `<span class="faint small">${sub}</span>` : ""}</div>`;
   const matches = (hay, ws) => ws.every((w) => hay.includes(w));
+  // Starred characters (kept on this phone) come first wherever characters
+  // are listed. Keyed by account too: two accounts can have the same name.
+  const STARS = "hireling.phone.stars";
+  const starKey = (name, account) => `${account || ""}|${name}`;
+  const starred = () => new Set(store.get(STARS) || []);
+  /** `list` with the starred first (each part keeps its order). */
+  function starsFirst(list, key) {
+    const st = starred();
+    if (!st.size) return list;
+    return [...list.filter((x) => st.has(key(x))), ...list.filter((x) => !st.has(key(x)))];
+  }
 
   const store = {
     get(k) {
@@ -157,22 +186,27 @@
     busy: false,
     seq: 0,
     lastTry: 0,
-    tab: "dues",
+    tab: "chars",
     built: {},
     scroll: {},
   };
   const ui = {
     knows: { q: "", cat: "", missing: false },
-    items: { q: "" },
+    items: { q: "", kind: "", sub: "", where: "", qual: 0, sort: "name" },
     officer: {}, // guildId -> { open, week, q }
+    duesEdit: {}, // "account|guild" -> "goal" | "pay"
+    trade: { q: "", acct: "", chart: "weeks", bar: null },
+    watchEdit: null, // the watch row whose target is being set
   };
 
   function setSnap(snap) {
     // Search strings once per copy, so typing stays quick on big lists.
     for (const k of snap.knowledge || []) k._s = String(k.name || "").toLowerCase();
     for (const i of snap.items || []) i._s = String(i.name || "").toLowerCase();
+    for (const x of snap.sales || []) x._s = `${x.name || ""} ${x.guild || ""}`.toLowerCase();
     S.snap = snap;
     S.built = {};
+    settle(snap);
   }
 
   async function showCached() {
@@ -263,6 +297,122 @@
     render();
   }
 
+  // ---------- changes made here, for your PC (the relay's inbox) ----------
+  // A change (a dues goal, a payment, the watchlist, "send a fresh copy") is
+  // encrypted with this phone's key, like the copy (not compressed), and
+  // posted to the relay. Hireling on your PC looks every couple of minutes
+  // while it's open, carries it out, and sends a fresh copy whose `inbox`
+  // says it landed (or why not). Until then it shows here as waiting.
+  const PENDING = "hireling.phone.pending";
+  function pending() {
+    const p = store.get(PENDING);
+    return p && S.pairing && p.id === S.pairing.id && Array.isArray(p.list) ? p.list : [];
+  }
+  function setPending(list) {
+    if (S.pairing) store.set(PENDING, { id: S.pairing.id, list });
+  }
+  /** Drop the ones the PC has done; keep the ones it couldn't, with why. */
+  function settle(snap) {
+    const outs = new Map(((snap.inbox && snap.inbox.outcomes) || []).map((o) => [o.id, o]));
+    const weekAgo = Date.now() - 14 * 86400 * 1000;
+    const before = pending();
+    const list = before
+      .map((x) => {
+        const o = outs.get(x.id);
+        if (!o) return x;
+        return o.ok ? null : { ...x, state: "refused", error: o.error || "it didn't work" };
+      })
+      .filter((x) => x && x.at > weekAgo);
+    if (list.length !== before.length || list.some((x, i) => x !== before[i])) {
+      setPending(list);
+      // Said aloud (VoiceOver) as well as shown: what your PC did with them.
+      const done = before.filter((x) => outs.get(x.id)?.ok).length;
+      const refused = before.filter((x) => outs.has(x.id) && !outs.get(x.id).ok).length;
+      if (done || refused) announce([done ? `Your PC made ${plural(done, "change")}.` : "", refused ? `${plural(refused, "change")} your PC couldn't make.` : ""].filter(Boolean).join(" "));
+    }
+  }
+  async function sealChange(p, obj) {
+    const key = await crypto.subtle.importKey("raw", fromB64(p.key), "AES-GCM", false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(p.id) }, key, new TextEncoder().encode(JSON.stringify(obj))));
+    const out = new Uint8Array(4 + 12 + ct.length);
+    out.set([0x48, 0x52, 0x4c, 0x31]);
+    out.set(iv, 4);
+    out.set(ct, 16);
+    return out;
+  }
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => b.toString(16).padStart(2, "0")).join("");
+  /** Send a change to your PC. `label` says what it is, for the waiting list. */
+  async function sendChange(action, label, item) {
+    if (S.state === "example") return toast("This is an example: nothing is sent.");
+    const p = S.pairing;
+    const relay = relayBase();
+    if (!p || !relay) return toast("Pair this phone first.");
+    const id = item?.id || newId();
+    const entry = { id, action, label, at: Date.now(), state: "sending" };
+    setPending([...pending().filter((x) => x.id !== id), entry]);
+    redrawPending();
+    let ok = false;
+    let why = "";
+    try {
+      const body = await sealChange(p, { id, ...action });
+      const res = await fetch(`${relay}/v1/s/${encodeURIComponent(p.id)}/inbox`, { method: "POST", body, headers: { "content-type": "application/octet-stream" }, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+      ok = res.ok;
+      if (!ok) why = res.status === 404 ? "your PC hasn't sent this phone a copy yet" : res.status === 429 ? "too many changes at once; try again in a while" : `the phone service answered ${res.status}`;
+    } catch (_) {
+      why = "no connection";
+    }
+    setPending(pending().map((x) => (x.id === id ? { ...x, state: ok ? "sent" : "failed", error: ok ? undefined : why } : x)));
+    redrawPending();
+    if (ok) haptic("success");
+    if (ok) toast(action.op === "sendNow" ? "Asked your PC for a fresh copy." : "Sent to your PC. It takes it within a few minutes while Hireling is open.");
+    else toast(`Couldn't send: ${why}.`);
+  }
+  /** Waiting changes of these kinds (all when none given). */
+  function pendingHtml(ops) {
+    const list = pending().filter((x) => !ops || ops.includes(x.action.op));
+    if (!list.length) return "";
+    const state = (x) =>
+      x.state === "sending"
+        ? `<span class="faint">sending…</span>`
+        : x.state === "sent"
+          ? `<span class="faint">waiting for your PC</span>`
+          : x.state === "failed"
+            ? `<span class="c-bad">didn't send: ${esc(x.error)}</span> <button class="link" type="button" data-act="pend-retry" data-id="${esc(x.id)}">Try again</button>`
+            : `<span class="c-bad">your PC couldn't: ${esc(x.error)}</span>`;
+    return `<section class="card pend" data-pend="${esc((ops || []).join(","))}"><div class="card-head"><h2>Changes for your PC</h2></div>${list
+      .map((x) => `<div class="row pend-row"><div class="grow"><div>${esc(x.label)}</div><div class="small">${state(x)}</div></div><button class="link small" type="button" data-act="pend-drop" data-id="${esc(x.id)}">${x.state === "sent" || x.state === "sending" ? "Forget" : "Dismiss"}</button></div>`)
+      .join("")}<p class="faint small">Hireling picks changes up every couple of minutes while it's open on your PC, then sends a fresh copy.</p></section>`;
+  }
+  function redrawPending() {
+    for (const el of document.querySelectorAll(".view .card.pend")) el.remove();
+    for (const tab of ["dues", "trade"]) {
+      const v = $(`v-${tab}`);
+      if (!v || !S.built[tab]) continue;
+      const html = pendingHtml(PEND_OPS[tab]);
+      if (html) v.insertAdjacentHTML("afterbegin", html);
+    }
+  }
+  const PEND_OPS = { dues: ["setDuesRule", "addDuesPayment", "removeDuesPayment", "sendNow"], trade: ["watchAdd", "watchRemove", "watchTarget"] };
+  let toastTimer = null;
+  /** Says something to VoiceOver: a live region that's always there (one
+      that appears with its text, like the toast, isn't always read). */
+  function announce(text) {
+    const el = $("announce");
+    if (!el) return;
+    el.textContent = "";
+    setTimeout(() => (el.textContent = text), 50);
+  }
+  function toast(text) {
+    const el = $("toast");
+    if (!el) return;
+    announce(text);
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.hidden = true), 4000);
+  }
+
   // ---------- page frame ----------
   const MESSAGES = {
     unpaired: () => ({
@@ -332,6 +482,8 @@
       if (S.state === "example") banner.insertAdjacentHTML("beforeend", ` <button class="link" type="button" data-act="example-end">Pair this phone</button>`);
     }
     $("tabs").hidden = !showData;
+    $("find-open").hidden = !showData;
+    $("page-title").hidden = !showData;
     document.body.classList.toggle("has-tabs", showData);
     const msg = $("v-msg");
     if (!showData) {
@@ -355,6 +507,7 @@
     const changed = S.tab !== tab;
     S.tab = tab;
     document.body.dataset.tab = tab;
+    $("page-title").textContent = TITLES[tab] || "";
     for (const b of document.querySelectorAll("#tabs [data-tab]")) {
       if (b.dataset.tab === tab) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
@@ -382,6 +535,12 @@
     } catch {
       return;
     }
+    // The app icon's Search shortcut: search, over the page you were on.
+    if (q.get("find") === "1") {
+      closeAbout();
+      if (S.snap && !$("find").open) openFind();
+      return;
+    }
     const tab = q.get("tab");
     if (!VIEWS[tab]) return;
     const char = tab === "chars" ? q.get("char") || null : null;
@@ -390,6 +549,7 @@
     S.scroll[tab] = 0;
     S.tab = tab;
     closeAbout();
+    closeFind();
     render();
     // The page from its top (with a character, at its card: focusCard).
     if (!char) window.scrollTo(0, 0);
@@ -409,7 +569,11 @@
       return;
     }
     S.focus = null;
-    // Just below the header (taller with the example's banner).
+    flash(card);
+  }
+  /** Scrolls a card to just below the header (taller with the example's
+      banner), and marks it a moment. */
+  function flash(card) {
     const top = document.querySelector(".top").getBoundingClientRect().bottom;
     window.scrollTo(0, Math.max(0, window.scrollY + card.getBoundingClientRect().top - top - 12));
     card.classList.remove("flash");
@@ -448,7 +612,7 @@
     const progress = rule
       ? `<div class="bar"><div class="fill ${g.met ? "met" : g.status === "atRisk" ? "risk" : ""}" data-w="${pct}"></div></div>
          <p class="line">${goal ? `<b>${gp(g.counted)}</b> of ${gp(goal)} gold${parts}` : ""}${alt ? `${goal ? " · or " : ""}pay ${gp(alt)} <span class="faint">(${gp(g.paid)} paid)</span>` : ""}${g.met ? ` <span class="c-ok">✓ done for this week</span>` : goal && g.remaining ? `<span class="faint"> · </span><b>${gp(g.remaining)}</b> <span class="faint">to go</span>` : ""}</p>`
-      : `<p class="faint line">No weekly goal set for this guild. Set one in Hireling on your PC to see your progress here.</p>`;
+      : `<p class="faint line">No weekly goal set for this guild. Set one to see your progress here.</p>`;
     const stale = !g.dataUntil || g.dataUntil < d.weekStart;
     const lwText = lw ? `${gp(lw.counted)}${lw.met === true ? ` <span class="c-ok">✓</span>` : lw.met === false ? ` <span class="c-bad">✗</span>` : ""}` : "–";
     const lwSub = lw ? (lw.met === true ? "met" : lw.met === false ? "not met" : `week of ${esc(fmtDay(lw.start))}`) : "";
@@ -462,8 +626,62 @@
         ${stat("Last week", lwText, lwSub)}
       </div>
       ${stale ? `<p class="faint note">Hireling hasn't seen any of this week's guild history yet${g.dataUntil ? ` (newest sale it knows of: ${esc(fmtDay(g.dataUntil))})` : ""}. The game saves it when you log out.</p>` : ""}
+      ${duesEditHtml(g, d)}
       ${g.guildId != null ? officerHtml(g.guildId) : ""}
     </section>`;
+  }
+
+  // Set a guild's goal and log payments from here: the change goes to your
+  // PC, which counts it from then on.
+  const duesKey = (g) => `${g.account || ""}|${g.guild}`;
+  function duesEditHtml(g, d) {
+    const i = d.guilds.indexOf(g);
+    const k = duesKey(g);
+    const mode = ui.duesEdit[k];
+    const waiting = pending().filter((x) => x.state !== "refused" && x.state !== "failed");
+    const ruleWait = waiting.filter((x) => x.action.op === "setDuesRule" && x.action.rule.guild === g.guild && (x.action.rule.account || "") === (g.account || "")).pop();
+    const payWait = waiting.filter((x) => x.action.op === "addDuesPayment" && x.action.guild === g.guild && x.action.account === (g.account || ""));
+    const gone = new Set(waiting.filter((x) => x.action.op === "removeDuesPayment").map((x) => x.action.id));
+    const pays = (g.payments || []).filter((p) => !gone.has(p.id));
+    const src = (p) => (p.source === "bank" ? "guild bank deposit" : p.source === "deposit" ? "deposit, logged" : "mailed, logged");
+    const payRows =
+      pays.length || payWait.length
+        ? `<div class="pays">${pays
+            .map((p) => `<div class="pay-row"><span class="faint">${esc(fmtDay(p.time))}</span><span class="num">${gp(p.amount)}</span><span class="faint small grow">${esc(src(p))}${p.note ? ` · ${esc(p.note)}` : ""}</span>${p.id ? `<button class="link small" type="button" data-act="du-unpay" data-i="${i}" data-id="${esc(p.id)}">Remove</button>` : ""}</div>`)
+            .join("")}${payWait.map((x) => `<div class="pay-row"><span class="faint">now</span><span class="num">${gp(x.action.amount)}</span><span class="faint small grow">${x.action.kind === "deposit" ? "deposit" : "mailed"} · waiting for your PC</span></div>`).join("")}</div>`
+        : "";
+    const wait = ruleWait ? `<p class="small pend-line">${ruleWait.action.rule.goal || ruleWait.action.rule.payInstead ? `New goal waiting for your PC: ${ruleWait.action.rule.goal ? `${gp(ruleWait.action.rule.goal)} gold` : ""}${ruleWait.action.rule.payInstead ? `${ruleWait.action.rule.goal ? " or " : ""}pay ${gp(ruleWait.action.rule.payInstead)}` : ""}` : "Removing the goal: waiting for your PC"}</p>` : "";
+    const btns = `<div class="row-btns du-btns"><button class="btn small" type="button" data-act="du-edit" data-i="${i}" data-mode="goal" aria-pressed="${mode === "goal"}">${g.rule ? "Edit goal" : "Set a goal"}</button><button class="btn small" type="button" data-act="du-edit" data-i="${i}" data-mode="pay" aria-pressed="${mode === "pay"}">Log a payment</button></div>`;
+    let form = "";
+    if (mode === "goal") {
+      const r = ruleWait ? ruleWait.action.rule : g.rule || { goal: 0, countPurchases: false, payInstead: null, paymentsTopUp: false, remindHours: 48 };
+      form = `<form class="du-form" data-form="goal" data-i="${i}">
+        <label class="field"><span>Weekly sales goal</span><input name="goal" type="number" inputmode="numeric" min="0" step="1" value="${r.goal || ""}" placeholder="e.g. 50000"></label>
+        <label class="toggle"><input type="checkbox" name="countPurchases" ${r.countPurchases ? "checked" : ""}><span>What I buy from the guild's trader counts too</span></label>
+        <label class="field"><span>Or pay instead (optional)</span><input name="payInstead" type="number" inputmode="numeric" min="0" step="1" value="${r.payInstead || ""}" placeholder="gold, deposited or mailed"></label>
+        <label class="toggle"><input type="checkbox" name="paymentsTopUp" ${r.paymentsTopUp ? "checked" : ""}><span>Payments add to my sales instead (pay the difference)</span></label>
+        <label class="field"><span>Warn me before the week ends</span><select name="remindHours">${[[12, "12 hours"], [24, "1 day"], [48, "2 days"], [72, "3 days"]].map(([v, l]) => `<option value="${v}" ${Number(r.remindHours || 48) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <div class="row-btns"><button class="btn primary" type="submit">Save</button>${g.rule ? `<button class="btn quiet" type="button" data-act="du-clear" data-i="${i}">Remove goal</button>` : ""}<button class="btn quiet" type="button" data-act="du-edit" data-i="${i}" data-mode="">Cancel</button></div>
+      </form>`;
+    } else if (mode === "pay") {
+      form = `<form class="du-form" data-form="pay" data-i="${i}">
+        <label class="field"><span>Amount</span><input name="amount" type="number" inputmode="numeric" min="1" step="1" placeholder="gold" required></label>
+        <label class="field"><span>How</span><select name="kind"><option value="mail">Mailed gold</option><option value="deposit">Deposited (not in the guild's history yet)</option></select></label>
+        <label class="field"><span>Note (optional)</span><input name="note" type="text" maxlength="120" placeholder="e.g. mailed to @guildmaster"></label>
+        <div class="row-btns"><button class="btn primary" type="submit">Log payment</button><button class="btn quiet" type="button" data-act="du-edit" data-i="${i}" data-mode="">Cancel</button></div>
+      </form>`;
+    }
+    return `${wait}${payRows}${btns}${form}`;
+  }
+  function redrawGuild(i) {
+    const d = S.snap.dues;
+    const g = d && d.guilds[i];
+    if (!g) return;
+    const cards = [...document.querySelectorAll("#v-dues section.card[data-guild]")].filter((c) => c.querySelector(`[data-i="${i}"]`));
+    const tmp = document.createElement("div");
+    tmp.innerHTML = guildCardHtml(g, d);
+    if (cards[0]) cards[0].replaceWith(...tmp.childNodes);
+    setWidths($("v-dues"));
   }
 
   const officerReports = (gid) => (S.snap.officer || []).filter((r) => r.guildId === gid).sort((a, b) => b.weekStart - a.weekStart);
@@ -536,9 +754,12 @@
       seen.add(r.guildId);
       extra.push(r);
     }
-    const cards = d.guilds.map((g) => guildCardHtml(g, d)).join("") + extra.map((r) => `<section class="card" data-guild="${r.guildId}"><div class="card-head"><span class="dot none"></span><h2>${esc(r.guild)}</h2></div>${officerHtml(r.guildId)}</section>`).join("");
+    // Each account pays its own dues: its guilds together, under its name
+    // when there's more than one.
+    const groups = byAcct(d.guilds, (g) => g.account);
+    const cards = groups.map(([a, gs]) => (groups.length > 1 ? acctHead(a, plural(gs.length, "guild")) : "") + gs.map((g) => guildCardHtml(g, d)).join("")).join("") + extra.map((r) => `<section class="card" data-guild="${r.guildId}"><div class="card-head"><span class="dot none"></span><h2>${esc(r.guild)}</h2></div>${officerHtml(r.guildId)}</section>`).join("");
     el.innerHTML =
-      notifyCardHtml() +
+      pendingHtml(PEND_OPS.dues) +
       head +
       sub +
       (cards ||
@@ -566,6 +787,22 @@
     return [most.name];
   }
 
+  // The crafter chips, each account's characters together (and named when
+  // there's more than one).
+  function crafterChips(chars, mine) {
+    const groups = byAcct(starsFirst(chars, (c) => starKey(c.name, c.account)), (c) => c.account);
+    const chip = (c) => `<button type="button" data-act="crafter" data-name="${esc(c.name)}" aria-pressed="${mine.includes(c.name)}">${esc(c.name)}</button>`;
+    return groups.map(([a, cs]) => `${groups.length > 1 ? `<p class="acct-label faint small">${esc(a || "Other")}</p>` : ""}<div class="chips" role="group" aria-label="${esc(groups.length > 1 ? `Your crafters on ${a}` : "Your crafters")}">${cs.map(chip).join("")}</div>`).join("");
+  }
+  // Character names, each account's together; with more than one account,
+  // "A, B (@one) · C (@two)".
+  function namesByAcct(names) {
+    const acct = new Map((S.snap.knowledgeCharacters || []).map((c) => [c.name, c.account]));
+    const groups = byAcct(names, (n) => acct.get(n));
+    if (groups.length < 2) return esc(names.join(", "));
+    return groups.map(([a, ns]) => `${esc(ns.join(", "))} <span class="faint">(${esc(a || "other")})</span>`).join(" · ");
+  }
+
   function renderKnows(el) {
     const list = S.snap.knowledge || [];
     const k = ui.knows;
@@ -575,7 +812,7 @@
     const mine = crafters();
     const missLabel = mine.length === 1 ? `Only ones ${esc(mine[0])} doesn't know` : mine.length ? "Only ones one of your crafters doesn't know" : "Only ones someone doesn't know";
     el.innerHTML = `
-      ${chars.length > 1 ? `<div class="crafters"><p class="faint small">Your crafters</p><div class="chips" role="group" aria-label="Your crafters">${chars.map((c) => `<button type="button" data-act="crafter" data-name="${esc(c.name)}" aria-pressed="${mine.includes(c.name)}">${esc(c.name)}</button>`).join("")}</div></div>` : ""}
+      ${chars.length > 1 ? `<div class="crafters"><p class="faint small">Your crafters</p>${crafterChips(chars, mine)}</div>` : ""}
       <input class="search" type="search" id="kq" placeholder="Search motifs, recipes and plans" value="${esc(k.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search motifs, recipes and plans">
       <div class="chips" role="group" aria-label="Category">${[["", "All"], ...cats.map((c) => [c, CAT_CHIP[c] || catLabel(c)])].map(([c, l]) => `<button type="button" data-act="cat" data-cat="${esc(c)}" aria-pressed="${k.cat === c}">${esc(l)}</button>`).join("")}</div>
       <label class="toggle"><input type="checkbox" id="kmiss" ${k.missing ? "checked" : ""}><span>${missLabel}</span></label>
@@ -622,14 +859,14 @@
             const lack = mine.filter((n) => ub.includes(n));
             const others = kb.filter((n) => !mine.includes(n));
             return `<div class="row k-row"><div class="grow"><div class="name">${esc(i.name)}</div>
-            ${have.length ? `<div class="who"><span class="faint">Known by</span> ${esc(have.join(", "))}</div>` : ""}
-            ${lack.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${esc(lack.join(", "))}</span></div>` : ""}
-            ${others.length ? `<div class="who faint">Also known by ${esc(others.join(", "))}</div>` : ""}</div>
+            ${have.length ? `<div class="who"><span class="faint">Known by</span> ${namesByAcct(have)}</div>` : ""}
+            ${lack.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${namesByAcct(lack)}</span></div>` : ""}
+            ${others.length ? `<div class="who faint">Also known by ${namesByAcct(others)}</div>` : ""}</div>
             <span class="tag">${esc(catLabel(i.category))}</span></div>`;
           }
           return `<div class="row k-row"><div class="grow"><div class="name">${esc(i.name)}</div>
-            <div class="who">${kb.length ? `<span class="faint">Known by</span> ${esc(kb.join(", "))}` : `<span class="c-upd">No character knows this</span>`}</div>
-            ${ub.length && kb.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${esc(ub.join(", "))}</span></div>` : ""}
+            <div class="who">${kb.length ? `<span class="faint">Known by</span> ${namesByAcct(kb)}` : `<span class="c-upd">No character knows this</span>`}</div>
+            ${ub.length && kb.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${namesByAcct(ub)}</span></div>` : ""}
             ${!ub.length && kb.length ? `<div class="who faint">Every character knows this</div>` : ""}</div>
             <span class="tag">${esc(catLabel(i.category))}</span></div>`;
         })
@@ -638,11 +875,64 @@
   }
 
   // ---------- Items ----------
+  // Filters like the game's inventory tabs and craft bag (and addons such as
+  // AdvancedFilters): the kind (Inventory Insight saves the game's own), then
+  // the craft or sort within materials and consumables (from the name, on
+  // your PC: crates/core/src/itemkind.rs), where it is, its quality.
+  const ITEM_KINDS = [["materials", "Materials"], ["consumables", "Consumables"], ["furnishings", "Furnishings"], ["armor", "Armor"], ["weapons", "Weapons"], ["jewelry", "Jewelry"], ["misc", "Misc"]];
+  const ITEM_SUBS = {
+    materials: [["blacksmithing", "Blacksmithing"], ["clothing", "Clothing"], ["woodworking", "Woodworking"], ["jewelry", "Jewelry"], ["alchemy", "Alchemy"], ["enchanting", "Enchanting"], ["provisioning", "Provisioning"], ["traits", "Traits"], ["furnishing", "Furnishing"], ["style", "Style & more"]],
+    consumables: [["recipes", "Recipes & plans"], ["styles", "Motifs & style pages"], ["writs", "Writs"], ["potions", "Potions & poisons"], ["scripts", "Scripts"], ["scrolls", "Scrolls"], ["other", "Food, kits & more"]],
+  };
+  const WHERE = [["", "Anywhere"], ["chars", "On characters"], ["bank", "Bank"], ["craftbag", "Craft bag"], ["houses", "Houses"], ["guild", "Guild banks"]];
+  const WHERE_KINDS = { chars: ["character", "worn", "companion"], bank: ["bank"], craftbag: ["craftbag"], houses: ["house", "vault"], guild: ["guild"] };
+  const QUALS = [[0, "Quality"], [2, "Green+"], [3, "Blue+"], [4, "Purple+"], [5, "Gold only"]];
+  const SORTS = [["name", "A to Z"], ["most", "Most first"], ["quality", "Best first"]];
+  /** Does this location count for the Where filter? */
+  function whereHas(l) {
+    const w = ui.items.where;
+    if (!w) return true;
+    if (w.startsWith("char:")) {
+      const n = w.slice(5);
+      return (l.kind === "character" || l.kind === "worn") && (l.label === n || l.label === `${n} (worn)`);
+    }
+    if (w.startsWith("acct:")) return l.account === w.slice(5);
+    return (WHERE_KINDS[w] || []).includes(l.kind);
+  }
   function renderItems(el) {
+    const list = S.snap.items || [];
+    const f = ui.items;
+    const kinds = new Set(list.map((i) => i.kind).filter(Boolean));
+    const chip = (act, val, label, on) => `<button type="button" data-act="${act}" data-v="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
+    const kindRow = kinds.size ? `<div class="chips" role="group" aria-label="Kind">${chip("item-kind", "", "All", !f.kind)}${ITEM_KINDS.filter(([k]) => kinds.has(k)).map(([k, l]) => chip("item-kind", k, l, f.kind === k)).join("")}</div>` : "";
+    const subsHere = new Set(list.filter((i) => i.kind === f.kind).map((i) => i.sub).filter(Boolean));
+    const subs = (ITEM_SUBS[f.kind] || []).filter(([k]) => subsHere.has(k));
+    const subRow = subs.length > 1 ? `<div class="chips sub" role="group" aria-label="Sort of ${esc(f.kind)}">${chip("item-sub", "", "All", !f.sub)}${subs.map(([k, l]) => chip("item-sub", k, l, f.sub === k)).join("")}</div>` : "";
+    // Where: the places you have things, each character, each account.
+    const locs = list.flatMap((i) => i.locations || []);
+    const has = (w) => locs.some((l) => (WHERE_KINDS[w] || []).includes(l.kind));
+    const chars = starsFirst(S.snap.characters?.characters || [], (c) => starKey(c.name, c.account)).map((c) => c.name);
+    const accts = [...new Set(locs.map((l) => l.account).filter(Boolean))].sort(byAccount);
+    const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${esc(l)}</option>`;
+    const whereSel = `<select id="iwhere" aria-label="Where">${WHERE.filter(([w]) => !w || has(w)).map(([w, l]) => opt(w, l, f.where)).join("")}${
+      chars.length ? `<optgroup label="A character's bags">${chars.map((n) => opt(`char:${n}`, n, f.where)).join("")}</optgroup>` : ""
+    }${accts.length > 1 ? `<optgroup label="An account's">${accts.map((a) => opt(`acct:${a}`, a, f.where)).join("")}</optgroup>` : ""}</select>`;
+    const qualSel = `<select id="iqual" aria-label="Quality">${QUALS.map(([q, l]) => `<option value="${q}" ${f.qual === q ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+    const sortSel = `<select id="isort" aria-label="Order">${SORTS.map(([v, l]) => opt(v, l, f.sort)).join("")}</select>`;
     el.innerHTML = `
-      <input class="search" type="search" id="iq" placeholder="Search everything you own" value="${esc(ui.items.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search everything you own">
+      <input class="search" type="search" id="iq" placeholder="Search everything you own" value="${esc(f.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search everything you own">
+      ${kindRow}${subRow}
+      <div class="pickers">${whereSel}${qualSel}${sortSel}</div>
       <div class="list" id="ilist"></div>`;
     itemsList();
+  }
+  // Where an item is: each account's places together, named when the item is
+  // on more than one account (guild banks, no one account's, last).
+  function locsHtml(locs) {
+    const loc = (l) => `<span class="loc k-${esc(l.kind)}">${esc(l.label)} <b>×${gp(l.count)}</b></span>`;
+    const groups = byAcct(locs, (l) => l.account);
+    if (groups.filter(([a]) => a).length < 2) return `<div class="locs">${locs.map(loc).join("")}</div>`;
+    return groups.map(([a, ls]) => `<div class="locs">${a ? `<span class="loc-acct faint small">${esc(a)}</span>` : ""}${ls.map(loc).join("")}</div>`).join("");
   }
   function itemsList() {
     const el = $("ilist");
@@ -652,30 +942,39 @@
       el.innerHTML = `<p class="faint empty">No items yet. With Inventory Insight, log in to each character once, and your items show up after your next session.</p>`;
       return;
     }
-    const ws = words(ui.items.q);
-    const out = [];
-    let total = 0;
+    const f = ui.items;
+    const ws = words(f.q);
+    const filtered = !!(ws.length || f.kind || f.where || f.qual);
+    // Each item with only the places that count, and how many are there.
+    const hits = [];
     for (const i of list) {
       if (ws.length && !matches(i._s, ws)) continue;
-      total++;
-      if (out.length < SHOW) out.push(i);
+      if (f.kind && i.kind !== f.kind) continue;
+      if (f.sub && i.sub !== f.sub) continue;
+      if (f.qual && (Number(i.quality) || 0) < f.qual) continue;
+      const locs = f.where ? (i.locations || []).filter(whereHas) : i.locations || [];
+      if (!locs.length) continue;
+      hits.push({ i, locs, n: f.where ? locs.reduce((n, l) => n + (l.count || 0), 0) : i.total });
     }
-    const head = `<p class="count faint small">${ws.length ? plural(total, "match", "matches") : `${list.length.toLocaleString()} different items`}</p>`;
-    if (!total) {
-      el.innerHTML = head + `<p class="faint empty">You don't have anything called that.</p>`;
+    const byName = (a, b) => a.i.name.localeCompare(b.i.name);
+    hits.sort(f.sort === "most" ? (a, b) => b.n - a.n || byName(a, b) : f.sort === "quality" ? (a, b) => (b.i.quality || 0) - (a.i.quality || 0) || byName(a, b) : byName);
+    const head = `<p class="count faint small">${filtered ? plural(hits.length, "item") : `${list.length.toLocaleString()} different items`}${filtered && hits.length ? ` · ${gp(hits.reduce((n, h) => n + h.n, 0))} in all` : ""}</p>`;
+    if (!hits.length) {
+      el.innerHTML = head + `<p class="faint empty">${ws.length ? "You don't have anything called that" : "Nothing like that"}${f.kind || f.where || f.qual ? ` with these filters. <button class="link" type="button" data-act="item-clear">Clear the filters</button>` : "."}</p>`;
       return;
     }
     el.innerHTML =
       head +
-      out
-        .map((i) => {
+      hits
+        .slice(0, SHOW)
+        .map(({ i, locs, n }) => {
           const q = Math.max(0, Math.min(6, Number(i.quality) || 0));
           return `<div class="row i-row"><div class="grow"><div class="name q${q}">${esc(i.name)}</div>
-            <div class="locs">${(i.locations || []).map((l) => `<span class="loc k-${esc(l.kind)}">${esc(l.label)} <b>×${gp(l.count)}</b></span>`).join("")}</div></div>
-            <div class="right num">×${gp(i.total)}</div></div>`;
+            ${locsHtml(locs)}</div>
+            <div class="right num">×${gp(n)}</div></div>`;
         })
         .join("") +
-      more(total, out.length);
+      more(hits.length, Math.min(hits.length, SHOW));
   }
 
   // ---------- Characters ----------
@@ -765,12 +1064,14 @@
       const f = frac(c.skillPoints);
       return f ? `${Number(f[0]) ? `<b>${esc(f[0])}</b> unspent` : `<span class="faint">0 unspent</span>`} <span class="faint">of ${esc(f[1])}</span>` : `<span class="faint">–</span>`;
     };
-    const cards = chars
-      .map((c) => {
+    const stars = starred();
+    const multi = new Set(chars.map((c) => c.account || "")).size > 1;
+    let inStarred = false;
+    const card = (c) => {
         const what = [c.level ? (c.champion ? "CP" : `Level ${c.level}`) : "", c.class || "", c.race ? `· ${c.race}` : "", c.alliance ? `· ${c.alliance.split(" ").map((w) => w[0]).join("")}` : ""].filter(Boolean).join(" ");
         const shards = frac(c.skyshards);
         return `<section class="card ch" data-char="${esc(c.name)}">
-          <div class="card-head ch-head"><div class="grow"><h2>${esc(c.name)}</h2><div class="faint small">${esc(what)}</div></div>${c.gold != null ? `<div class="right"><div class="num big">${gp(c.gold)}</div><div class="faint small">gold</div></div>` : ""}</div>
+          <div class="card-head ch-head"><button class="star" type="button" data-act="star" data-key="${esc(starKey(c.name, c.account))}" aria-pressed="${stars.has(starKey(c.name, c.account))}" aria-label="${stars.has(starKey(c.name, c.account)) ? "Unstar" : "Star"} ${esc(c.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z" stroke-linejoin="round"/></svg></button><div class="grow"><h2>${esc(c.name)}</h2><div class="faint small">${esc(what)}${inStarred && multi && c.account ? ` · ${esc(c.account)}` : ""}</div></div>${c.gold != null ? `<div class="right"><div class="num big">${gp(c.gold)}</div><div class="faint small">gold</div></div>` : ""}</div>
           <dl class="facts">
             <div><dt>Bags</dt><dd>${bags(c)}</dd></div>
             <div><dt>Riding</dt><dd>${riding(c)}</dd></div>
@@ -778,36 +1079,164 @@
             <div${c.researchCrafts && c.researchCrafts.length ? ` class="wide"` : ""}><dt>Research</dt><dd>${research(c)}</dd></div>
           </dl>
         </section>`;
-      })
-      .join("");
+    };
+    // Starred first (under "Starred"), then each account's characters
+    // together, under its name when there's more than one.
+    const top = chars.filter((c) => stars.has(starKey(c.name, c.account)));
+    const rest = chars.filter((c) => !stars.has(starKey(c.name, c.account)));
+    const groups = byAcct(rest, (c) => c.account);
+    inStarred = true;
+    const starredCards = top.length ? acctHead("★ Starred", plural(top.length, "character")) + top.map(card).join("") : "";
+    inStarred = false;
+    const cards =
+      starredCards +
+      groups
+        .map(([a, cs]) => (groups.length > 1 || top.length ? acctHead(a || (multi ? "Other" : "Everyone else"), `${plural(cs.length, "character")} · ${gp(cs.reduce((n, c) => n + (c.gold || 0), 0))} gold`) : "") + cs.map(card).join(""))
+        .join("");
     const missing = [!r.craftstore ? "CraftStore (level, riding, research, skill points)" : "", !r.iifa ? "Inventory Insight (gold, bags)" : ""].filter(Boolean);
+    // The first page: where the app offers its notifications, once.
     el.innerHTML =
+      notifyCardHtml() +
       (chars.length
         ? `<p class="lead">Total gold on characters: <b>${gp(total)}</b></p><p class="faint small">As of each character's last logout${r.craftstoreSavedMs ? ` (${esc(since(r.craftstoreSavedMs))})` : ""}.</p>${cards}${missing.length ? `<p class="faint small foot">Missing details come from ${esc(missing.join(" and "))}.</p>` : ""}`
-        : `<section class="card"><h2>No characters found yet</h2><p class="faint">This comes from two addons' saved data: CraftStore (level, class, riding, research) and Inventory Insight (gold, bag space). Install either, log in on each character once, and they show up after your next session.</p></section>`) + watchHtml();
+        : `<section class="card"><h2>No characters found yet</h2><p class="faint">This comes from two addons' saved data: CraftStore (level, class, riding, research) and Inventory Insight (gold, bag space). Install either, log in on each character once, and they show up after your next session.</p></section>`);
     setWidths(el);
   }
 
+  // ---------- Trade: your sales, and prices you watch ----------
+  function renderTrade(el) {
+    // Your sales' totals, the prices you watch, then the (long) list of sales.
+    el.innerHTML = pendingHtml(PEND_OPS.trade) + salesHtml(watchHtml());
+    salesChart();
+    salesList();
+  }
+  function salesHtml(between = "") {
+    const all = S.snap.sales;
+    if (!all) return `<section class="card"><h2>Your sales</h2><p class="faint">Update Hireling on your PC to see your sales here.</p></section>${between}`;
+    if (!all.length) return `<section class="card"><h2>Your sales</h2><p class="faint">No sales in the last 90 days that Master Merchant knows of. With Master Merchant, your sales at guild traders show up here after your next session.</p></section>${between}`;
+    const now = nowS();
+    const sum = (xs, days) => {
+      const ys = xs.filter((x) => x.time >= now - days * 86400);
+      return [ys.reduce((n, x) => n + (x.price || 0), 0), ys.length];
+    };
+    const groups = byAcct(all, (x) => x.account);
+    const totals = groups
+      .map(([a, xs]) => {
+        const cells = [[7, "7 days"], [30, "30 days"], [90, "90 days"]].map(([dd, l]) => {
+          const [g, n] = sum(xs, dd);
+          return stat(l, gp(g), plural(n, "sale"));
+        });
+        return `${groups.length > 1 ? `<p class="acct-label"><b>${esc(a || "Other")}</b></p>` : ""}<div class="stats three">${cells.join("")}</div>`;
+      })
+      .join("");
+    const chips = groups.length > 1 ? `<div class="chips" role="group" aria-label="Account">${[["", "All"], ...groups.map(([a]) => [a, a])].map(([a, l]) => `<button type="button" data-act="sales-acct" data-acct="${esc(a)}" aria-pressed="${ui.trade.acct === a}">${esc(l)}</button>`).join("")}</div>` : "";
+    return `<section class="card sales"><div class="card-head"><h2>Your sales</h2><span class="faint small">before the trader's cut</span></div>${totals}<div class="chart" id="schart"></div></section>
+      ${between}<h2 class="list-head">Each sale</h2>
+      <input class="search" type="search" id="sq" placeholder="Search your sales (item or guild)" value="${esc(ui.trade.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search your sales">
+      ${chips}<div class="list" id="slist"></div>`;
+  }
+  // A bar chart of your sales: the last 13 weeks (7 days at a time, ending
+  // now) or the last 30 days. It follows the account chosen under "Each
+  // sale"; a tap on a bar says what it was.
+  const CHARTS = [["weeks", "13 weeks"], ["days", "30 days"]];
+  const shortDay = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  function salesBuckets(sales, mode, now = nowS()) {
+    let b;
+    if (mode === "days") {
+      const d = new Date(now * 1000);
+      d.setHours(0, 0, 0, 0);
+      b = Array.from({ length: 30 }, (_, i) => {
+        const day = new Date(d);
+        day.setDate(d.getDate() - 29 + i);
+        const next = new Date(day);
+        next.setDate(day.getDate() + 1);
+        return { from: day.getTime() / 1000, to: next.getTime() / 1000 };
+      });
+    } else {
+      b = Array.from({ length: 13 }, (_, i) => {
+        const to = now + 1 - (12 - i) * 7 * 86400;
+        return { from: to - 7 * 86400, to };
+      });
+    }
+    for (const x of b) Object.assign(x, { gold: 0, n: 0 });
+    for (const x of sales) {
+      const hit = b.find((y) => x.time >= y.from && x.time < y.to);
+      if (hit) {
+        hit.gold += x.price || 0;
+        hit.n++;
+      }
+    }
+    return b;
+  }
+  function salesChart() {
+    const el = $("schart");
+    if (!el) return;
+    const mode = ui.trade.chart;
+    const acct = ui.trade.acct;
+    const b = salesBuckets((S.snap.sales || []).filter((x) => !acct || x.account === acct), mode);
+    const sel = ui.trade.bar == null || ui.trade.bar >= b.length ? b.length - 1 : ui.trade.bar;
+    const top = Math.max(1, ...b.map((x) => x.gold));
+    const W = 300, H = 92, step = W / b.length, gap = Math.min(4, step * 0.25);
+    const bars = b
+      .map((x, i) => {
+        const h = x.gold ? Math.max(2, (x.gold / top) * (H - 4)) : 1.5;
+        const label = `${mode === "days" ? shortDay(x.from) : `${shortDay(x.from)} to ${shortDay(x.to - 1)}`}: ${gp(x.gold)} gold`;
+        return `<g data-act="sales-bar" data-i="${i}"><rect class="col" x="${(i * step).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${H}"/><rect class="sb${i === sel ? " on" : ""}${x.gold ? "" : " zero"}" x="${(i * step + gap / 2).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(step - gap).toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${esc(label)}</title></rect></g>`;
+      })
+      .join("");
+    const x = b[sel];
+    const when = mode === "days" ? shortDay(x.from) : sel === b.length - 1 ? "The last 7 days" : `${shortDay(x.from)} to ${shortDay(x.to - 1)}`;
+    const ticks = mode === "days" ? [0, 10, 20, 29] : [0, 4, 8, 12];
+    el.innerHTML = `<div class="chart-head"><div class="seg" role="group" aria-label="Chart">${CHARTS.map(([m, l]) => `<button type="button" data-act="sales-chart" data-v="${m}" aria-pressed="${mode === m}">${l}</button>`).join("")}</div>${acct ? `<span class="faint small">${esc(acct)}</span>` : ""}</div>
+      <svg class="bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Your sales, ${mode === "days" ? "each day for 30 days" : "each week for 13 weeks"}">${bars}</svg>
+      <div class="ticks faint">${ticks.map((i) => `<span data-x="${(((i + 0.5) / b.length) * 100).toFixed(2)}%">${esc(shortDay(b[i].from))}</span>`).join("")}</div>
+      <p class="chart-cap">${esc(when)}: <b class="num">${gp(x.gold)}</b> gold · ${plural(x.n, "sale")}</p>`;
+    // (Placed here: the page's CSP allows no style attributes in its HTML.)
+    for (const t of el.querySelectorAll(".ticks span")) t.style.left = t.dataset.x;
+  }
+  function salesList() {
+    const el = $("slist");
+    if (!el) return;
+    const ws = words(ui.trade.q);
+    const acct = ui.trade.acct;
+    const hits = (S.snap.sales || []).filter((x) => (!acct || x.account === acct) && (!ws.length || matches(x._s, ws)));
+    const groups = byAcct(hits.slice(0, SHOW), (x) => x.account);
+    const row = (x) => `<div class="row s-row"><div class="grow"><div class="name">${esc(x.name)}${x.quantity > 1 ? ` <span class="faint">×${gp(x.quantity)}</span>` : ""}</div><div class="faint small">${esc(fmtDay(x.time))} · ${esc(x.guild)}</div></div><div class="right num">${gp(x.price)}</div></div>`;
+    el.innerHTML =
+      `<p class="count faint small">${ws.length || acct ? plural(hits.length, "sale") : `${plural(hits.length, "sale")} in the last 90 days`}${hits.length ? ` · ${gp(hits.reduce((n, x) => n + (x.price || 0), 0))} gold` : ""}</p>` +
+      (hits.length ? groups.map(([a, xs]) => (groups.length > 1 && !acct ? acctHead(a) : "") + xs.map(row).join("")).join("") + more(hits.length, Math.min(hits.length, SHOW)) : `<p class="faint empty">No sales like that.</p>`);
+  }
+
   function watchHtml() {
-    const rows = S.snap.watchlist || [];
-    if (!rows.length) return "";
+    const all = S.snap.watchlist || [];
+    const waiting = pending().filter((x) => x.state !== "refused" && x.state !== "failed");
+    const gone = new Set(waiting.filter((x) => x.action.op === "watchRemove").map((x) => x.action.key));
+    const rows = all.filter((w) => !gone.has(w.key));
+    const adds = waiting.filter((x) => x.action.op === "watchAdd");
+    const add = `<form class="watch-add" data-form="watch-add"><input name="name" type="text" placeholder="An item's name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Item to watch" required><button class="btn" type="submit">Watch</button></form>`;
+    if (!rows.length && !adds.length) return `<section class="card watch"><div class="card-head"><h2>Prices you watch</h2></div><p class="faint small">Watch an item's price at guild traders (Tamriel Trade Centre's price table on your PC). Your PC adds the closest name it finds.</p>${add}</section>`;
     const pct = (p) => (p == null || Math.abs(p) < 0.5 ? `<span class="faint">–</span>` : `<span class="${p < 0 ? "c-ok" : "c-upd"}">${p > 0 ? "+" : ""}${p.toFixed(0)}%</span>`);
     const gold = (n) => (n == null ? "–" : gp(n));
     const safe = (u) => (/^https:\/\/[a-z0-9.-]*tamrieltradecentre\.com\//i.test(u || "") ? u : null);
-    return `<section class="card watch"><div class="card-head"><h2>Watchlist</h2><span class="faint small">TTC ${esc(S.snap.ttcRegion || "")}</span></div>${rows
+    const targets = new Map(waiting.filter((x) => x.action.op === "watchTarget").map((x) => [x.action.key, x.action.target]));
+    return `<section class="card watch"><div class="card-head"><h2>Prices you watch</h2><span class="faint small">TTC ${esc(S.snap.ttcRegion || "")}</span></div>${rows
       .map((w) => {
         const v = w.current;
         const link = safe(v?.ttcUrl);
+        const target = targets.has(w.key) ? targets.get(w.key) : w.item?.target;
+        const editing = ui.watchEdit === w.key;
         return `<div class="row w-row${w.alert ? " alert" : ""}"><div class="grow"><div class="name">${esc(w.item?.name)} <span class="faint">${esc(w.item?.label)}</span></div>
           ${w.alert ? `<div class="c-upd small">⚑ ${esc(w.alert)}</div>` : ""}
-          <div class="faint small">Change ${pct(w.changePct)} · since added ${pct(w.sinceAddedPct)}${v?.dealUnder != null ? ` · deal under ${gold(v.dealUnder)}` : ""}${w.item?.target != null ? ` · your target ${gold(w.item.target)}` : ""}</div>
-          ${!v ? `<div class="faint small">no longer in TTC's table</div>` : ""}</div>
+          <div class="faint small">Change ${pct(w.changePct)} · since added ${pct(w.sinceAddedPct)}${v?.dealUnder != null ? ` · deal under ${gold(v.dealUnder)}` : ""}${target != null ? ` · your target ${gold(target)}${targets.has(w.key) ? " (waiting for your PC)" : ""}` : ""}</div>
+          ${!v ? `<div class="faint small">no longer in TTC's table</div>` : ""}
+          ${editing ? `<form class="watch-target" data-form="watch-target" data-key="${esc(w.key)}"><input name="target" type="number" inputmode="numeric" min="0" placeholder="Alert at or below (gold)" value="${target ?? ""}"><button class="btn small primary" type="submit">Save</button><button class="btn small quiet" type="button" data-act="watch-edit" data-key="">Cancel</button></form>` : `<div class="row-btns small-btns"><button class="link small" type="button" data-act="watch-edit" data-key="${esc(w.key)}">${target != null ? "Change target" : "Set a target"}</button><button class="link small" type="button" data-act="watch-remove" data-key="${esc(w.key)}" data-name="${esc(w.item?.name)}">Stop watching</button></div>`}</div>
           <div class="right"><div class="num">${gold(w.fairNow)}</div>${link ? `<a class="small" href="${esc(link)}" target="_blank" rel="noopener noreferrer">TTC listings</a>` : ""}</div></div>`;
       })
-      .join("")}</section>`;
+      .join("")}${adds.map((x) => `<div class="row w-row"><div class="grow"><div class="name">${esc(x.action.name)}</div><div class="faint small">waiting for your PC to add it</div></div></div>`).join("")}${add}</section>`;
   }
 
-  const VIEWS = { dues: renderDues, knows: renderKnows, items: renderItems, chars: renderChars };
+  const VIEWS = { dues: renderDues, trade: renderTrade, knows: renderKnows, items: renderItems, chars: renderChars };
+  const TITLES = { dues: "Guild dues", trade: "Trade", knows: "Knowledge", items: "Items", chars: "Characters" };
 
   // ---------- events ----------
   let renderQueued = null;
@@ -913,7 +1342,7 @@
     S.fetchedMs = null;
     setSnap(snap);
     S.state = "example";
-    S.tab = "dues";
+    S.tab = "chars";
     // The app's widgets show made-up data too while the example is open.
     if (APP) native("plugin:hireling|example", { on: true }).catch(() => {});
     window.scrollTo(0, 0);
@@ -935,6 +1364,11 @@
     if (!APP) return;
     const p = S.pairing;
     native("plugin:hireling|set_pairing", p ? { id: p.id, key: p.key, relay: relayBase() } : {}).catch(() => {});
+    tellStars();
+  }
+  /** The widgets' and reminders' research defaults to the first starred character. */
+  function tellStars() {
+    if (APP) native("plugin:hireling|set_stars", { keys: store.get(STARS) || [] }).catch(() => {});
   }
   async function loadNotify() {
     if (!APP) return;
@@ -952,7 +1386,7 @@
   }
   const WANTS = [
     ["dues", "Dues reminder", "Before the week ends, if a guild is short (the hours before are set per guild in Hireling)"],
-    ["timers", "Timers done", "Riding lessons for every character; research for the one your Timers widget shows (at first, whoever researches most)"],
+    ["timers", "Timers done", "Riding lessons for every character; research for the one your Timers widget shows (at first, your first starred character, or whoever researches most)"],
     ["sales", "Sales after a session", "What sold, when Hireling sends the copy"],
   ];
   function drawNotify() {
@@ -973,7 +1407,7 @@
     try {
       Object.assign(NOTE, await native("plugin:hireling|enable_notifications"));
     } catch (_) {}
-    delete S.built.dues;
+    delete S.built.chars;
     drawNotify();
     render();
   }
@@ -1035,10 +1469,121 @@
       store.set(CRAFTERS, mine.includes(n) ? mine.filter((x) => x !== n) : [...mine, n]);
       return renderKnows($("v-knows"));
     }
+    if (a === "du-edit") {
+      const g = S.snap.dues.guilds[Number(t.dataset.i)];
+      const k = duesKey(g);
+      ui.duesEdit[k] = t.dataset.mode && ui.duesEdit[k] !== t.dataset.mode ? t.dataset.mode : null;
+      redrawGuild(Number(t.dataset.i));
+      return document.querySelector(`#v-dues form[data-i="${t.dataset.i}"] input`)?.focus();
+    }
+    if (a === "du-clear") {
+      const g = S.snap.dues.guilds[Number(t.dataset.i)];
+      ui.duesEdit[duesKey(g)] = null;
+      await sendChange({ op: "setDuesRule", rule: { guild: g.guild, account: g.rule?.account ?? g.account ?? null, goal: 0, countPurchases: false, payInstead: null, paymentsTopUp: false, remindHours: 48 } }, `${g.guild}: remove the dues goal`);
+      return redrawGuild(Number(t.dataset.i));
+    }
+    if (a === "du-unpay") {
+      const g = S.snap.dues.guilds[Number(t.dataset.i)];
+      const p = (g.payments || []).find((x) => x.id === t.dataset.id);
+      await sendChange({ op: "removeDuesPayment", id: t.dataset.id }, `${g.guild}: remove the ${gp(p?.amount)} gold payment`);
+      return redrawGuild(Number(t.dataset.i));
+    }
+    if (a === "pend-drop") {
+      setPending(pending().filter((x) => x.id !== t.dataset.id));
+      S.built.dues = S.built.trade = false;
+      return showTab(S.tab, true);
+    }
+    if (a === "pend-retry") {
+      const x = pending().find((y) => y.id === t.dataset.id);
+      return x && sendChange(x.action, x.label, x);
+    }
+    if (a === "sales-acct") {
+      ui.trade.acct = t.dataset.acct;
+      for (const b of document.querySelectorAll('[data-act="sales-acct"]')) b.setAttribute("aria-pressed", String(b.dataset.acct === ui.trade.acct));
+      salesChart();
+      return salesList();
+    }
+    if (a === "sales-chart") {
+      Object.assign(ui.trade, { chart: t.dataset.v, bar: null });
+      return salesChart();
+    }
+    if (a === "sales-bar") {
+      ui.trade.bar = Number(t.dataset.i);
+      salesChart();
+      return announce(document.querySelector("#schart .chart-cap")?.textContent || "");
+    }
+    if (a === "watch-edit") {
+      ui.watchEdit = t.dataset.key || null;
+      renderTrade($("v-trade"));
+      return document.querySelector("#v-trade form.watch-target input")?.focus();
+    }
+    if (a === "watch-remove") {
+      await sendChange({ op: "watchRemove", key: t.dataset.key }, `Stop watching ${t.dataset.name}`);
+      return renderTrade($("v-trade"));
+    }
+    if (a === "star") {
+      const st = starred();
+      const k = t.dataset.key;
+      if (st.has(k)) st.delete(k);
+      else st.add(k);
+      store.set(STARS, [...st]);
+      tellStars();
+      haptic("select");
+      S.built.knows = S.built.items = false;
+      renderChars($("v-chars"));
+      // Keep the card in view: it moved to (or out of) the top.
+      return document.querySelector(`#v-chars .star[data-key="${CSS.escape(k)}"]`)?.closest(".ch")?.scrollIntoView({ block: "nearest" });
+    }
+    if (a === "item-kind" || a === "item-sub" || a === "item-clear") {
+      const f = ui.items;
+      if (a === "item-kind") Object.assign(f, { kind: t.dataset.v, sub: "" });
+      else if (a === "item-sub") f.sub = t.dataset.v;
+      else Object.assign(f, { kind: "", sub: "", where: "", qual: 0 });
+      return renderItems($("v-items"));
+    }
     if (a === "cat") {
       ui.knows.cat = t.dataset.cat;
       for (const b of document.querySelectorAll('[data-act="cat"]')) b.setAttribute("aria-pressed", String(b.dataset.cat === ui.knows.cat));
       return knowsList();
+    }
+  });
+
+  document.addEventListener("submit", async (ev) => {
+    const f = ev.target.closest("form[data-form]");
+    if (!f) return;
+    ev.preventDefault();
+    const v = (n) => f.elements[n]?.value ?? "";
+    const num = (n) => Math.max(0, Math.round(Number(v(n)) || 0));
+    const kind = f.dataset.form;
+    if (kind === "goal" || kind === "pay") {
+      const i = Number(f.dataset.i);
+      const g = S.snap.dues.guilds[i];
+      if (kind === "goal") {
+        const rule = { guild: g.guild, account: g.account || null, goal: num("goal"), countPurchases: f.elements.countPurchases.checked, payInstead: num("payInstead") || null, paymentsTopUp: f.elements.paymentsTopUp.checked, remindHours: Number(v("remindHours")) || 48 };
+        if (!rule.goal && !rule.payInstead) return toast("Enter a weekly sales goal or a payment amount.");
+        ui.duesEdit[duesKey(g)] = null;
+        await sendChange({ op: "setDuesRule", rule }, `${g.guild}: dues goal ${rule.goal ? `${gp(rule.goal)} gold` : ""}${rule.payInstead ? `${rule.goal ? " or " : ""}pay ${gp(rule.payInstead)}` : ""}`);
+      } else {
+        const amount = num("amount");
+        if (!amount) return toast("Enter how much you paid.");
+        ui.duesEdit[duesKey(g)] = null;
+        await sendChange({ op: "addDuesPayment", guild: g.guild, account: g.account || "", amount, kind: v("kind") === "deposit" ? "deposit" : "mail", note: v("note").trim() }, `${g.guild}: paid ${gp(amount)} gold`);
+      }
+      return redrawGuild(i);
+    }
+    if (kind === "watch-add") {
+      const name = v("name").trim();
+      if (!name) return;
+      await sendChange({ op: "watchAdd", name }, `Watch ${name}`);
+      return renderTrade($("v-trade"));
+    }
+    if (kind === "watch-target") {
+      const key = f.dataset.key;
+      const target = num("target") || null;
+      ui.watchEdit = null;
+      const w = (S.snap.watchlist || []).find((x) => x.key === key);
+      await sendChange({ op: "watchTarget", key, target }, target ? `${w?.item?.name}: alert at ${gp(target)} or less` : `${w?.item?.name}: no price alert`);
+      return renderTrade($("v-trade"));
     }
   });
 
@@ -1062,6 +1607,10 @@
       ui.items.q = t.value;
       return queue(itemsList);
     }
+    if (t.id === "sq") {
+      ui.trade.q = t.value;
+      return queue(salesList);
+    }
     if (t.dataset.oq) {
       const gid = Number(t.dataset.oq);
       const o = ui.officer[gid];
@@ -1074,6 +1623,14 @@
     }
   });
   document.addEventListener("change", (ev) => {
+    const id = ev.target.id;
+    if (id === "iwhere" || id === "iqual" || id === "isort") {
+      const f = ui.items;
+      if (id === "iwhere") f.where = ev.target.value;
+      else if (id === "iqual") f.qual = Number(ev.target.value) || 0;
+      else f.sort = ev.target.value;
+      return itemsList();
+    }
     if (ev.target.id === "kmiss") {
       ui.knows.missing = ev.target.checked;
       knowsList();
@@ -1086,6 +1643,143 @@
   });
 
   $("refresh").addEventListener("click", () => refresh());
+
+  // ---------- search across every page ----------
+  // One box for characters, guilds, items, motifs/recipes/plans and sales: a
+  // few of each, and a tap goes to it (or to the page with the search filled
+  // in, for the rest).
+  const find = $("find");
+  const FIND_SHOW = 4;
+  function findHtml(q) {
+    const ws = words(q);
+    if (!ws.length) return `<p class="faint empty">Type a character, a guild, an item, a motif or recipe, or something you sold.</p>`;
+    const snap = S.snap;
+    const has = (str) => matches(String(str || "").toLowerCase(), ws);
+    const row = (kind, v, name, detail, cls = "") => `<button type="button" class="find-row" data-act="find-go" data-kind="${kind}" data-v="${esc(v)}"><span class="grow"><span class="name${cls}">${name}</span><span class="faint small">${detail}</span></span><span class="faint" aria-hidden="true">›</span></button>`;
+    const section = (title, hits, draw, tab) =>
+      hits.length
+        ? `<h3 class="find-h">${title}<span>${hits.length > FIND_SHOW ? hits.length.toLocaleString() : ""}</span></h3>${hits.slice(0, FIND_SHOW).map(draw).join("")}${tab && hits.length > FIND_SHOW ? `<button class="link find-all" type="button" data-act="find-all" data-tab="${tab}">All ${hits.length.toLocaleString()} on ${TITLES[tab]}</button>` : ""}`
+        : "";
+    const chars = starsFirst((snap.characters?.characters || []).filter((c) => has(c.name)), (c) => starKey(c.name, c.account));
+    const guilds = (snap.dues?.guilds || []).filter((g) => has(g.guild));
+    const items = (snap.items || []).filter((i) => matches(i._s, ws));
+    const knows = (snap.knowledge || []).filter((k) => matches(k._s, ws));
+    const sales = (snap.sales || []).filter((x) => matches(x._s, ws));
+    const out =
+      section("Characters", chars, (c) => row("char", c.name, esc(c.name), esc([c.champion ? "CP" : c.level ? `Level ${c.level}` : "", c.class, c.account].filter(Boolean).join(" · ")))) +
+      section("Guilds", guilds, (g) => row("guild", g.guildId ?? "", esc(g.guild), esc([g.account, (DUES_STATUS[g.status] || DUES_STATUS.noGoal)[1]].filter(Boolean).join(" · ")))) +
+      section("Items", items, (i) => row("item", i.name, esc(i.name), `×${gp(i.total)} · ${esc((i.locations || []).map((l) => l.label).slice(0, 2).join(", "))}${(i.locations || []).length > 2 ? "…" : ""}`, ` q${i.quality || 1}`), "items") +
+      section("Motifs, recipes and plans", knows, (k) => row("know", k.name, esc(k.name), esc(`${CAT_LABEL[k.category] || "Known"} · known by ${(k.knownBy || []).length} of ${(k.knownBy || []).length + (k.unknownBy || []).length}`)), "knows") +
+      section("Sales", sales, (x) => row("sale", x.name, `${esc(x.name)}${x.quantity > 1 ? ` <span class="faint">×${gp(x.quantity)}</span>` : ""}`, esc(`${gp(x.price)} gold · ${fmtDay(x.time)} · ${x.guild}`)), "trade");
+    return out || `<p class="faint empty">Nothing called that.</p>`;
+  }
+  function openFind() {
+    if (!S.snap) return;
+    $("fq").value = "";
+    $("fres").innerHTML = findHtml("");
+    if (find.showModal) find.showModal();
+    else find.setAttribute("open", "");
+    $("fq").focus();
+  }
+  const closeFind = () => (find.close ? find.close() : find.removeAttribute("open"));
+  /** Goes to a page (from its top, rebuilt when `rebuild`), and to a card on
+      it (marked a moment) or, with `mark` false, just to that part of it. */
+  function goTo(tab, card, rebuild, mark = true) {
+    closeFind();
+    if (rebuild) delete S.built[tab];
+    if (S.tab !== tab) S.scroll[S.tab] = window.scrollY;
+    S.scroll[tab] = 0;
+    showTab(tab);
+    window.scrollTo(0, 0);
+    const el = card && card();
+    if (el && mark) flash(el);
+    else if (el) window.scrollTo(0, Math.max(0, window.scrollY + el.getBoundingClientRect().top - document.querySelector(".top").getBoundingClientRect().bottom - 12));
+  }
+  $("find-open").addEventListener("click", openFind);
+  $("find-close").addEventListener("click", closeFind);
+  $("fq").addEventListener("input", (ev) =>
+    queue(() => {
+      const el = $("fres");
+      el.innerHTML = findHtml(ev.target.value);
+      const n = el.querySelectorAll(".find-row").length;
+      if (words(ev.target.value).length) announce(n ? `${plural(n, "result")} shown` : "Nothing found");
+    })
+  );
+  $("fq").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") ev.target.blur(); // the keyboard's Search: put it away
+  });
+  find.addEventListener("click", (ev) => {
+    const t = ev.target.closest("[data-act]");
+    if (!t) return;
+    const q = $("fq").value;
+    if (t.dataset.act === "find-all") {
+      const tab = t.dataset.tab;
+      if (tab === "items") Object.assign(ui.items, { q, kind: "", sub: "", where: "", qual: 0 });
+      if (tab === "knows") Object.assign(ui.knows, { q, cat: "", missing: false });
+      if (tab === "trade") Object.assign(ui.trade, { q, acct: "" });
+      return goTo(tab, tab === "trade" ? () => document.querySelector("#v-trade .list-head") : null, true, false);
+    }
+    if (t.dataset.act !== "find-go") return;
+    const v = t.dataset.v;
+    switch (t.dataset.kind) {
+      case "char":
+        return goTo("chars", () => [...document.querySelectorAll("#v-chars .ch[data-char]")].find((c) => c.dataset.char === v));
+      case "guild":
+        return goTo("dues", () => document.querySelector(`#v-dues [data-guild="${CSS.escape(v)}"]`));
+      case "item":
+        Object.assign(ui.items, { q: v, kind: "", sub: "", where: "", qual: 0 });
+        return goTo("items", null, true);
+      case "know":
+        Object.assign(ui.knows, { q: v, cat: "", missing: false });
+        return goTo("knows", null, true);
+      case "sale":
+        Object.assign(ui.trade, { q: v, acct: "" });
+        return goTo("trade", () => document.querySelector("#v-trade .list-head"), true, false);
+    }
+  });
+
+  // ---------- pull to refresh ----------
+  // Pulling down from the top of the page fetches the copy again, like the
+  // refresh button (which then spins). The page's own bounce opens a gap at
+  // the top; the arrow fills in and turns as you pull, and past PULL letting
+  // go refreshes.
+  const PULL = 80;
+  let pull = null;
+  const ptr = $("ptr");
+  const canPull = () => !!S.pairing && !S.busy && !document.querySelector("dialog[open]") && !document.documentElement.classList.contains("scanning") && window.scrollY <= 0;
+  const pullShow = (d) => {
+    const armed = d >= PULL;
+    if (armed && !pull.armed) haptic("light");
+    pull.armed = armed;
+    ptr.hidden = d <= 4;
+    ptr.style.setProperty("--p", Math.min(d / PULL, 1).toFixed(3));
+    ptr.classList.toggle("armed", armed);
+  };
+  document.addEventListener("touchstart", (ev) => {
+    pull = ev.touches.length === 1 && canPull() ? { y: ev.touches[0].clientY, armed: false } : null;
+  }, { passive: true });
+  document.addEventListener("touchmove", (ev) => {
+    if (!pull) return;
+    if (ev.touches.length !== 1 || window.scrollY > 0) {
+      pull = null;
+      ptr.hidden = true;
+      return;
+    }
+    pullShow(Math.max(0, ev.touches[0].clientY - pull.y));
+  }, { passive: true });
+  const pullEnd = (go) => {
+    if (!pull) return;
+    go = go && pull.armed;
+    pull = null;
+    ptr.hidden = true;
+    if (go) refresh();
+  };
+  document.addEventListener("touchend", () => pullEnd(true), { passive: true });
+  document.addEventListener("touchcancel", () => pullEnd(false), { passive: true });
+  $("send-now").addEventListener("click", () => {
+    closeAbout();
+    sendChange({ op: "sendNow" }, "Send a fresh copy");
+  });
 
   // The "more" sheet: about, copy link, forget this phone.
   const about = $("about");

@@ -36,25 +36,38 @@
       <button class="icon-btn" id="refresh" type="button" aria-label="Refresh" title="Refresh">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button class="icon-btn" id="more" type="button" aria-label="About this page" title="About this page">
+      <button class="icon-btn" id="find-open" type="button" aria-label="Search" title="Search" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn" id="more" type="button" aria-label="This phone" title="This phone">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>
       </button>
     </div>
+    <h1 class="page-title" id="page-title" hidden></h1>
     <div class="banner" id="banner" hidden></div>
   </header>
 
   <main id="main">
-    <section class="view" id="v-dues" data-tab="dues"></section>
+    <section class="view" id="v-chars" data-tab="chars"></section>
+    <section class="view" id="v-dues" data-tab="dues" hidden></section>
     <section class="view" id="v-knows" data-tab="knows" hidden></section>
+    <section class="view" id="v-trade" data-tab="trade" hidden></section>
     <section class="view" id="v-items" data-tab="items" hidden></section>
-    <section class="view" id="v-chars" data-tab="chars" hidden></section>
     <section class="view" id="v-msg" hidden></section>
   </main>
 
   <nav class="tabs" id="tabs" aria-label="Pages">
-    <button type="button" data-tab="dues" aria-current="page">
+    <button type="button" data-tab="chars" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Characters</span>
+    </button>
+    <button type="button" data-tab="dues">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v9M9.5 10c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <span>Dues</span>
+    </button>
+    <button type="button" data-tab="trade">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 16V11M11 16V7.5M15.5 16v-5.5M20 16V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Trade</span>
     </button>
     <button type="button" data-tab="knows">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9h6M9 12.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -64,17 +77,29 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 8.5 12 13l8-4.5M12 13v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span>Items</span>
     </button>
-    <button type="button" data-tab="chars">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span>Characters</span>
-    </button>
   </nav>
+
+  <div class="ptr" id="ptr" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="toast" id="toast" aria-hidden="true" hidden></div>
+  <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+
+  <dialog id="find" class="find" aria-label="Search">
+    <div class="find-sheet">
+      <div class="find-bar">
+        <input class="search" type="search" id="fq" placeholder="Characters, guilds, items, motifs, sales" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search everything" enterkeyhint="search">
+        <button class="link" type="button" id="find-close">Done</button>
+      </div>
+      <div class="find-res" id="fres"></div>
+    </div>
+  </dialog>
 
   <dialog id="about" aria-labelledby="about-title">
     <div class="sheet">
       <h2 id="about-title">This phone</h2>
       <p>Your data is encrypted on your PC with a key only this phone has.</p>
       <p class="faint" id="about-copy"></p>
+      <button class="btn wide" type="button" id="send-now">Ask your PC for a fresh copy</button>
+      <p class="faint small">Hireling on your PC sends one within a few minutes, while it's open.</p>
       <p class="faint web-only">Add this page to your home screen to open it like an app: on iPhone, Share → Add to Home Screen; on Android, ⋮ → Add to Home screen.</p>
       <details class="small-print web-only">
         <summary>Opened from the home screen and it asks to pair again?</summary>

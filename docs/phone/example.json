@@ -15,7 +15,14 @@
       {
         "guild": "Silver Scale Traders",
         "guildId": 401001,
-        "rule": { "guild": "Silver Scale Traders", "goal": 50000, "countPurchases": false, "payInstead": null, "paymentsTopUp": false, "remindHours": 48 },
+        "rule": {
+          "guild": "Silver Scale Traders",
+          "goal": 50000,
+          "countPurchases": false,
+          "payInstead": null,
+          "paymentsTopUp": false,
+          "remindHours": 48
+        },
         "sold": 32500,
         "soldCount": 14,
         "bought": 0,
@@ -26,16 +33,45 @@
         "status": "onTrack",
         "payments": [],
         "sales": [
-          { "time": 1796410000, "itemId": 64502, "name": "Dreugh Wax", "quantity": 4, "price": 58000, "bought": false },
-          { "time": 1796300000, "itemId": 5413, "name": "Rosin", "quantity": 10, "price": 12500, "bought": false }
+          {
+            "time": 1796410000,
+            "itemId": 64502,
+            "name": "Dreugh Wax",
+            "quantity": 4,
+            "price": 58000,
+            "bought": false
+          },
+          {
+            "time": 1796300000,
+            "itemId": 5413,
+            "name": "Rosin",
+            "quantity": 10,
+            "price": 12500,
+            "bought": false
+          }
         ],
-        "lastWeek": { "start": 1795546800, "sold": 61200, "bought": 0, "paid": 0, "counted": 61200, "met": true },
-        "dataUntil": 1796418000
+        "lastWeek": {
+          "start": 1795546800,
+          "sold": 61200,
+          "bought": 0,
+          "paid": 0,
+          "counted": 61200,
+          "met": true
+        },
+        "dataUntil": 1796418000,
+        "account": "@Brindlewick"
       },
       {
         "guild": "Moonlit Market",
         "guildId": 401002,
-        "rule": { "guild": "Moonlit Market", "goal": 20000, "countPurchases": true, "payInstead": null, "paymentsTopUp": false, "remindHours": 48 },
+        "rule": {
+          "guild": "Moonlit Market",
+          "goal": 20000,
+          "countPurchases": true,
+          "payInstead": null,
+          "paymentsTopUp": false,
+          "remindHours": 48
+        },
         "sold": 18000,
         "soldCount": 6,
         "bought": 4500,
@@ -44,15 +80,38 @@
         "met": true,
         "remaining": 0,
         "status": "met",
-        "payments": [{ "time": 1796250000, "amount": 5000, "source": "bank", "note": "", "id": null }],
+        "payments": [
+          {
+            "time": 1796250000,
+            "amount": 5000,
+            "source": "bank",
+            "note": "",
+            "id": null
+          }
+        ],
         "sales": [],
-        "lastWeek": { "start": 1795546800, "sold": 12000, "bought": 0, "paid": 0, "counted": 12000, "met": false },
-        "dataUntil": 1796418000
+        "lastWeek": {
+          "start": 1795546800,
+          "sold": 12000,
+          "bought": 0,
+          "paid": 0,
+          "counted": 12000,
+          "met": false
+        },
+        "dataUntil": 1796418000,
+        "account": "@Brindlewick"
       },
       {
         "guild": "Ashen Wharf Company",
         "guildId": 401003,
-        "rule": { "guild": "Ashen Wharf Company", "goal": 30000, "countPurchases": false, "payInstead": 25000, "paymentsTopUp": false, "remindHours": 72 },
+        "rule": {
+          "guild": "Ashen Wharf Company",
+          "goal": 30000,
+          "countPurchases": false,
+          "payInstead": 25000,
+          "paymentsTopUp": false,
+          "remindHours": 72
+        },
         "sold": 4200,
         "soldCount": 2,
         "bought": 0,
@@ -63,8 +122,16 @@
         "status": "atRisk",
         "payments": [],
         "sales": [],
-        "lastWeek": { "start": 1795546800, "sold": 31000, "bought": 0, "paid": 0, "counted": 31000, "met": true },
-        "dataUntil": 1796418000
+        "lastWeek": {
+          "start": 1795546800,
+          "sold": 31000,
+          "bought": 0,
+          "paid": 0,
+          "counted": 31000,
+          "met": true
+        },
+        "dataUntil": 1796418000,
+        "account": "@Brindlewick"
       },
       {
         "guild": "Lantern Row Exchange",
@@ -80,9 +147,20 @@
         "status": "noGoal",
         "payments": [],
         "sales": [],
-        "lastWeek": { "start": 1795546800, "sold": 15400, "bought": 0, "paid": 0, "counted": 15400, "met": null },
-        "dataUntil": 1796418000
+        "lastWeek": {
+          "start": 1795546800,
+          "sold": 15400,
+          "bought": 0,
+          "paid": 0,
+          "counted": 15400,
+          "met": null
+        },
+        "dataUntil": 1796418000,
+        "account": "@Brindlewick"
       }
+    ],
+    "accounts": [
+      "@Brindlewick"
     ]
   },
   "officer": [
@@ -91,20 +169,85 @@
       "guildId": 401001,
       "weekStart": 1796151600,
       "weekEnd": 1796756400,
-      "rule": { "guild": "Silver Scale Traders", "goal": 50000, "countPurchases": false, "payInstead": null, "paymentsTopUp": false, "remindHours": 48 },
+      "rule": {
+        "guild": "Silver Scale Traders",
+        "goal": 50000,
+        "countPurchases": false,
+        "payInstead": null,
+        "paymentsTopUp": false,
+        "remindHours": 48
+      },
       "members": [
-        { "account": "@Vesska_Dune", "sold": 31000, "sales": 9, "bought": 0, "deposited": 0, "counted": 31000, "met": false, "remaining": 19000, "you": false },
-        { "account": "@Quillmaker", "sold": 52000, "sales": 21, "bought": 0, "deposited": 0, "counted": 52000, "met": true, "remaining": 0, "you": false },
-        { "account": "@Brindlewick", "sold": 32500, "sales": 14, "bought": 0, "deposited": 0, "counted": 32500, "met": false, "remaining": 17500, "you": true },
-        { "account": "@Hollow-Reed", "sold": 8000, "sales": 2, "bought": 0, "deposited": 10000, "counted": 8000, "met": false, "remaining": 42000, "you": false },
-        { "account": "@Tamsin.Ore", "sold": 64000, "sales": 30, "bought": 0, "deposited": 0, "counted": 64000, "met": true, "remaining": 0, "you": false }
+        {
+          "account": "@Vesska_Dune",
+          "sold": 31000,
+          "sales": 9,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 31000,
+          "met": false,
+          "remaining": 19000,
+          "you": false
+        },
+        {
+          "account": "@Quillmaker",
+          "sold": 52000,
+          "sales": 21,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 52000,
+          "met": true,
+          "remaining": 0,
+          "you": false
+        },
+        {
+          "account": "@Brindlewick",
+          "sold": 32500,
+          "sales": 14,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 32500,
+          "met": false,
+          "remaining": 17500,
+          "you": true
+        },
+        {
+          "account": "@Hollow-Reed",
+          "sold": 8000,
+          "sales": 2,
+          "bought": 0,
+          "deposited": 10000,
+          "counted": 8000,
+          "met": false,
+          "remaining": 42000,
+          "you": false
+        },
+        {
+          "account": "@Tamsin.Ore",
+          "sold": 64000,
+          "sales": 30,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 64000,
+          "met": true,
+          "remaining": 0,
+          "you": false
+        }
       ],
       "guildSold": 187500,
       "dataUntil": 1796418000,
       "savedMs": 1796427000000,
       "sources": [
-        { "machine": "Gaming PC", "thisPc": true, "savedMs": 1796427000000 },
-        { "machine": "Laptop", "thisPc": false, "savedMs": 1796256000000 }
+        {
+          "machine": "Gaming PC",
+          "thisPc": true,
+          "savedMs": 1796427000000
+        },
+        {
+          "machine": "Laptop",
+          "thisPc": false,
+          "savedMs": 1796256000000
+        }
       ]
     },
     {
@@ -112,45 +255,144 @@
       "guildId": 401001,
       "weekStart": 1795546800,
       "weekEnd": 1796151600,
-      "rule": { "guild": "Silver Scale Traders", "goal": 50000, "countPurchases": false, "payInstead": null, "paymentsTopUp": false, "remindHours": 48 },
+      "rule": {
+        "guild": "Silver Scale Traders",
+        "goal": 50000,
+        "countPurchases": false,
+        "payInstead": null,
+        "paymentsTopUp": false,
+        "remindHours": 48
+      },
       "members": [
-        { "account": "@Oldfriend_Marro", "sold": 75000, "sales": 33, "bought": 0, "deposited": 0, "counted": 75000, "met": true, "remaining": 0, "you": false },
-        { "account": "@Quillmaker", "sold": 48000, "sales": 19, "bought": 0, "deposited": 0, "counted": 48000, "met": false, "remaining": 2000, "you": false },
-        { "account": "@Brindlewick", "sold": 61200, "sales": 25, "bought": 0, "deposited": 0, "counted": 61200, "met": true, "remaining": 0, "you": true }
+        {
+          "account": "@Oldfriend_Marro",
+          "sold": 75000,
+          "sales": 33,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 75000,
+          "met": true,
+          "remaining": 0,
+          "you": false
+        },
+        {
+          "account": "@Quillmaker",
+          "sold": 48000,
+          "sales": 19,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 48000,
+          "met": false,
+          "remaining": 2000,
+          "you": false
+        },
+        {
+          "account": "@Brindlewick",
+          "sold": 61200,
+          "sales": 25,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 61200,
+          "met": true,
+          "remaining": 0,
+          "you": true
+        }
       ],
       "guildSold": 184200,
       "dataUntil": 1796151000,
       "savedMs": 1796427000000,
-      "sources": [{ "machine": "Gaming PC", "thisPc": true, "savedMs": 1796427000000 }]
+      "sources": [
+        {
+          "machine": "Gaming PC",
+          "thisPc": true,
+          "savedMs": 1796427000000
+        }
+      ]
     },
     {
       "guild": "Silver Scale Traders",
       "guildId": 401001,
       "weekStart": 1794942000,
       "weekEnd": 1795546800,
-      "rule": { "guild": "Silver Scale Traders", "goal": 50000, "countPurchases": false, "payInstead": null, "paymentsTopUp": false, "remindHours": 48 },
+      "rule": {
+        "guild": "Silver Scale Traders",
+        "goal": 50000,
+        "countPurchases": false,
+        "payInstead": null,
+        "paymentsTopUp": false,
+        "remindHours": 48
+      },
       "members": [
-        { "account": "@Quillmaker", "sold": 55000, "sales": 20, "bought": 0, "deposited": 0, "counted": 55000, "met": true, "remaining": 0, "you": false },
-        { "account": "@Brindlewick", "sold": 40100, "sales": 17, "bought": 0, "deposited": 0, "counted": 40100, "met": false, "remaining": 9900, "you": true }
+        {
+          "account": "@Quillmaker",
+          "sold": 55000,
+          "sales": 20,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 55000,
+          "met": true,
+          "remaining": 0,
+          "you": false
+        },
+        {
+          "account": "@Brindlewick",
+          "sold": 40100,
+          "sales": 17,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 40100,
+          "met": false,
+          "remaining": 9900,
+          "you": true
+        }
       ],
       "guildSold": 95100,
       "dataUntil": 1795546000,
       "savedMs": 1796427000000,
-      "sources": [{ "machine": "Gaming PC", "thisPc": true, "savedMs": 1796427000000 }]
+      "sources": [
+        {
+          "machine": "Gaming PC",
+          "thisPc": true,
+          "savedMs": 1796427000000
+        }
+      ]
     },
     {
       "guild": "Silver Scale Traders",
       "guildId": 401001,
       "weekStart": 1794337200,
       "weekEnd": 1794942000,
-      "rule": { "guild": "Silver Scale Traders", "goal": 50000, "countPurchases": false, "payInstead": null, "paymentsTopUp": false, "remindHours": 48 },
+      "rule": {
+        "guild": "Silver Scale Traders",
+        "goal": 50000,
+        "countPurchases": false,
+        "payInstead": null,
+        "paymentsTopUp": false,
+        "remindHours": 48
+      },
       "members": [
-        { "account": "@Fennick_Gale", "sold": 50500, "sales": 22, "bought": 0, "deposited": 0, "counted": 50500, "met": true, "remaining": 0, "you": false }
+        {
+          "account": "@Fennick_Gale",
+          "sold": 50500,
+          "sales": 22,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 50500,
+          "met": true,
+          "remaining": 0,
+          "you": false
+        }
       ],
       "guildSold": 50500,
       "dataUntil": 1794941000,
       "savedMs": 1796427000000,
-      "sources": [{ "machine": "Gaming PC", "thisPc": true, "savedMs": 1796427000000 }]
+      "sources": [
+        {
+          "machine": "Gaming PC",
+          "thisPc": true,
+          "savedMs": 1796427000000
+        }
+      ]
     },
     {
       "guild": "Glimmerfen Guild Hall",
@@ -159,13 +401,39 @@
       "weekEnd": 1796756400,
       "rule": null,
       "members": [
-        { "account": "@Nettle_Ward", "sold": 12000, "sales": 5, "bought": 0, "deposited": 0, "counted": 12000, "met": null, "remaining": 0, "you": false },
-        { "account": "@Corvin.Ash", "sold": 3000, "sales": 1, "bought": 0, "deposited": 2000, "counted": 3000, "met": null, "remaining": 0, "you": false }
+        {
+          "account": "@Nettle_Ward",
+          "sold": 12000,
+          "sales": 5,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 12000,
+          "met": null,
+          "remaining": 0,
+          "you": false
+        },
+        {
+          "account": "@Corvin.Ash",
+          "sold": 3000,
+          "sales": 1,
+          "bought": 0,
+          "deposited": 2000,
+          "counted": 3000,
+          "met": null,
+          "remaining": 0,
+          "you": false
+        }
       ],
       "guildSold": 15000,
       "dataUntil": 1796418000,
       "savedMs": 1796427000000,
-      "sources": [{ "machine": "Gaming PC", "thisPc": true, "savedMs": 1796427000000 }]
+      "sources": [
+        {
+          "machine": "Gaming PC",
+          "thisPc": true,
+          "savedMs": 1796427000000
+        }
+      ]
     },
     {
       "guild": "Glimmerfen Guild Hall",
@@ -174,51 +442,712 @@
       "weekEnd": 1796151600,
       "rule": null,
       "members": [
-        { "account": "@Nettle_Ward", "sold": 20500, "sales": 8, "bought": 0, "deposited": 0, "counted": 20500, "met": null, "remaining": 0, "you": false }
+        {
+          "account": "@Nettle_Ward",
+          "sold": 20500,
+          "sales": 8,
+          "bought": 0,
+          "deposited": 0,
+          "counted": 20500,
+          "met": null,
+          "remaining": 0,
+          "you": false
+        }
       ],
       "guildSold": 20500,
       "dataUntil": 1796151000,
       "savedMs": 1796427000000,
-      "sources": [{ "machine": "Gaming PC", "thisPc": true, "savedMs": 1796427000000 }]
+      "sources": [
+        {
+          "machine": "Gaming PC",
+          "thisPc": true,
+          "savedMs": 1796427000000
+        }
+      ]
     }
   ],
   "knowledgeCharacters": [
-    { "id": "8798292000000001", "name": "Brindle Ashcoat", "account": "@Brindlewick", "server": "NA", "updatedMs": 1796427000000, "known": { "recipes": 412, "plans": 230, "motifs": 61 } },
-    { "id": "8798292000000002", "name": "Seluna Vey", "account": "@Brindlewick", "server": "NA", "updatedMs": 1796256000000, "known": { "recipes": 120, "plans": 45, "motifs": 12 } },
-    { "id": "8798292000000003", "name": "Torvald Fernhelm", "account": "@Brindlewick", "server": "NA", "updatedMs": 1796100000000, "known": { "recipes": 30, "plans": 8, "motifs": 4 } }
+    {
+      "id": "8798292000000001",
+      "name": "Brindle Ashcoat",
+      "account": "@Brindlewick",
+      "server": "NA",
+      "updatedMs": 1796427000000,
+      "known": {
+        "recipes": 412,
+        "plans": 230,
+        "motifs": 61
+      }
+    },
+    {
+      "id": "8798292000000002",
+      "name": "Seluna Vey",
+      "account": "@Brindlewick",
+      "server": "NA",
+      "updatedMs": 1796256000000,
+      "known": {
+        "recipes": 120,
+        "plans": 45,
+        "motifs": 12
+      }
+    },
+    {
+      "id": "8798292000000003",
+      "name": "Torvald Fernhelm",
+      "account": "@Brindlewick",
+      "server": "NA",
+      "updatedMs": 1796100000000,
+      "known": {
+        "recipes": 30,
+        "plans": 8,
+        "motifs": 4
+      }
+    }
   ],
   "knowledge": [
-    { "itemId": 64223, "name": "Recipe: Jasmine Moonshine", "category": "recipes", "knownBy": ["Brindle Ashcoat", "Seluna Vey"], "unknownBy": ["Torvald Fernhelm"] },
-    { "itemId": 64224, "name": "Recipe: Lemon Flower Mazte", "category": "recipes", "knownBy": ["Brindle Ashcoat"], "unknownBy": ["Seluna Vey", "Torvald Fernhelm"] },
-    { "itemId": 64225, "name": "Recipe: Tomato Garlic Chutney", "category": "recipes", "knownBy": ["Brindle Ashcoat", "Seluna Vey", "Torvald Fernhelm"], "unknownBy": [] },
-    { "itemId": 64226, "name": "Recipe: Orzorga's Tripe Trifle Pocket", "category": "recipes", "knownBy": [], "unknownBy": ["Brindle Ashcoat", "Seluna Vey", "Torvald Fernhelm"] },
-    { "itemId": 64227, "name": "Recipe: Ghastly Eye Bowl", "category": "recipes", "knownBy": ["Seluna Vey"], "unknownBy": ["Brindle Ashcoat", "Torvald Fernhelm"] },
-    { "itemId": 57573, "name": "Crafting Motif 15: Dwarven Style", "category": "motifs", "knownBy": ["Brindle Ashcoat"], "unknownBy": ["Seluna Vey", "Torvald Fernhelm"] },
-    { "itemId": 57574, "name": "Crafting Motif 15: Dwarven Daggers", "category": "motifs", "knownBy": ["Brindle Ashcoat", "Torvald Fernhelm"], "unknownBy": ["Seluna Vey"] },
-    { "itemId": 57575, "name": "Crafting Motif 46: Frostcaster Axes", "category": "motifs", "knownBy": [], "unknownBy": ["Brindle Ashcoat", "Seluna Vey", "Torvald Fernhelm"] },
-    { "itemId": 118001, "name": "Blueprint: Dwarven Wall Lamp", "category": "plans", "knownBy": [], "unknownBy": ["Brindle Ashcoat", "Seluna Vey", "Torvald Fernhelm"] },
-    { "itemId": 118002, "name": "Design: Breton Bed, Single", "category": "plans", "knownBy": ["Brindle Ashcoat", "Seluna Vey", "Torvald Fernhelm"], "unknownBy": [] },
-    { "itemId": 118003, "name": "Praxis: Dwarven Pipeline Cap", "category": "plans", "knownBy": ["Seluna Vey"], "unknownBy": ["Brindle Ashcoat", "Torvald Fernhelm"] },
-    { "itemId": 118004, "name": "Pattern: Khajiit Tapestry, Moons", "category": "plans", "knownBy": ["Brindle Ashcoat"], "unknownBy": ["Seluna Vey", "Torvald Fernhelm"] }
+    {
+      "itemId": 64223,
+      "name": "Recipe: Jasmine Moonshine",
+      "category": "recipes",
+      "knownBy": [
+        "Brindle Ashcoat",
+        "Seluna Vey"
+      ],
+      "unknownBy": [
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 64224,
+      "name": "Recipe: Lemon Flower Mazte",
+      "category": "recipes",
+      "knownBy": [
+        "Brindle Ashcoat"
+      ],
+      "unknownBy": [
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 64225,
+      "name": "Recipe: Tomato Garlic Chutney",
+      "category": "recipes",
+      "knownBy": [
+        "Brindle Ashcoat",
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ],
+      "unknownBy": []
+    },
+    {
+      "itemId": 64226,
+      "name": "Recipe: Orzorga's Tripe Trifle Pocket",
+      "category": "recipes",
+      "knownBy": [],
+      "unknownBy": [
+        "Brindle Ashcoat",
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 64227,
+      "name": "Recipe: Ghastly Eye Bowl",
+      "category": "recipes",
+      "knownBy": [
+        "Seluna Vey"
+      ],
+      "unknownBy": [
+        "Brindle Ashcoat",
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 57573,
+      "name": "Crafting Motif 15: Dwarven Style",
+      "category": "motifs",
+      "knownBy": [
+        "Brindle Ashcoat"
+      ],
+      "unknownBy": [
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 57574,
+      "name": "Crafting Motif 15: Dwarven Daggers",
+      "category": "motifs",
+      "knownBy": [
+        "Brindle Ashcoat",
+        "Torvald Fernhelm"
+      ],
+      "unknownBy": [
+        "Seluna Vey"
+      ]
+    },
+    {
+      "itemId": 57575,
+      "name": "Crafting Motif 46: Frostcaster Axes",
+      "category": "motifs",
+      "knownBy": [],
+      "unknownBy": [
+        "Brindle Ashcoat",
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 118001,
+      "name": "Blueprint: Dwarven Wall Lamp",
+      "category": "plans",
+      "knownBy": [],
+      "unknownBy": [
+        "Brindle Ashcoat",
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 118002,
+      "name": "Design: Breton Bed, Single",
+      "category": "plans",
+      "knownBy": [
+        "Brindle Ashcoat",
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ],
+      "unknownBy": []
+    },
+    {
+      "itemId": 118003,
+      "name": "Praxis: Dwarven Pipeline Cap",
+      "category": "plans",
+      "knownBy": [
+        "Seluna Vey"
+      ],
+      "unknownBy": [
+        "Brindle Ashcoat",
+        "Torvald Fernhelm"
+      ]
+    },
+    {
+      "itemId": 118004,
+      "name": "Pattern: Khajiit Tapestry, Moons",
+      "category": "plans",
+      "knownBy": [
+        "Brindle Ashcoat"
+      ],
+      "unknownBy": [
+        "Seluna Vey",
+        "Torvald Fernhelm"
+      ]
+    }
   ],
   "items": [
-    { "name": "Dreugh Wax", "itemId": 54177, "link": "|H0:item:54177:34:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 4, "total": 28, "locations": [{ "label": "Craft bag (@Brindlewick)", "kind": "craftbag", "count": 20 }, { "label": "Bank (@Brindlewick)", "kind": "bank", "count": 8 }] },
-    { "name": "Perfect Roe", "itemId": 64222, "link": "|H0:item:64222:34:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 4, "total": 3, "locations": [{ "label": "Brindle Ashcoat", "kind": "character", "count": 2 }, { "label": "Bank (@Brindlewick)", "kind": "bank", "count": 1 }] },
-    { "name": "Sash of the Night Mother", "itemId": 120001, "link": "|H0:item:120001:5:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 5, "total": 1, "locations": [{ "label": "House storage chest 2", "kind": "house", "count": 1 }] },
-    { "name": "Iron Ingot", "itemId": 5413, "link": "|H0:item:5413:1:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 1, "total": 1240, "locations": [{ "label": "Craft bag (@Brindlewick)", "kind": "craftbag", "count": 1240 }] },
-    { "name": "Rosin", "itemId": 54178, "link": "|H0:item:54178:33:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 3, "total": 9, "locations": [{ "label": "Craft bag (@Brindlewick)", "kind": "craftbag", "count": 9 }] },
-    { "name": "Tempering Alloy", "itemId": 54173, "link": "|H0:item:54173:34:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 5, "total": 2, "locations": [{ "label": "Seluna Vey", "kind": "character", "count": 2 }] },
-    { "name": "Necklace of the Gilded Wolf", "itemId": 130001, "link": "|H0:item:130001:363:50:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 5, "total": 1, "locations": [{ "label": "Seluna Vey (worn)", "kind": "worn", "count": 1 }] },
-    { "name": "Companion's Jerkin", "itemId": 140001, "link": "|H0:item:140001:2:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 2, "total": 1, "locations": [{ "label": "Bastian Hallix (companion)", "kind": "companion", "count": 1 }] },
-    { "name": "Statue of the Scaled Court", "itemId": 150001, "link": "|H0:item:150001:4:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 4, "total": 1, "locations": [{ "label": "Furniture vault (@Brindlewick)", "kind": "vault", "count": 1 }] },
-    { "name": "Worn Boot", "itemId": 160001, "link": "|H0:item:160001:0:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h", "quality": 0, "total": 1, "locations": [{ "label": "Torvald Fernhelm", "kind": "character", "count": 1 }] }
+    {
+      "name": "Recipe: Hearty Garlic Corn Chowder",
+      "itemId": 45539,
+      "link": "|H0:item:45539:3:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 2,
+      "total": 2,
+      "kind": "consumables",
+      "sub": "recipes",
+      "locations": [
+        {
+          "label": "Bank (@Brindlewick)",
+          "kind": "bank",
+          "count": 2,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Essence of Spell Power",
+      "itemId": 54335,
+      "link": "|H0:item:54335:308:50:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 3,
+      "total": 40,
+      "kind": "consumables",
+      "sub": "potions",
+      "locations": [
+        {
+          "label": "Brindle Ashcoat",
+          "kind": "character",
+          "count": 25,
+          "account": "@Brindlewick"
+        },
+        {
+          "label": "Bank (@Brindlewick)",
+          "kind": "bank",
+          "count": 15,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Dreugh Wax",
+      "itemId": 54177,
+      "link": "|H0:item:54177:34:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 4,
+      "total": 28,
+      "kind": "materials",
+      "sub": "clothing",
+      "locations": [
+        {
+          "label": "Craft bag (@Brindlewick)",
+          "kind": "craftbag",
+          "count": 20,
+          "account": "@Brindlewick"
+        },
+        {
+          "label": "Bank (@Brindlewick)",
+          "kind": "bank",
+          "count": 8,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Perfect Roe",
+      "itemId": 64222,
+      "link": "|H0:item:64222:34:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 4,
+      "total": 3,
+      "kind": "materials",
+      "sub": "provisioning",
+      "locations": [
+        {
+          "label": "Brindle Ashcoat",
+          "kind": "character",
+          "count": 2,
+          "account": "@Brindlewick"
+        },
+        {
+          "label": "Bank (@Brindlewick)",
+          "kind": "bank",
+          "count": 1,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Sash of the Night Mother",
+      "itemId": 120001,
+      "link": "|H0:item:120001:5:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 5,
+      "total": 1,
+      "kind": "armor",
+      "locations": [
+        {
+          "label": "House storage chest 2",
+          "kind": "house",
+          "count": 1,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Iron Ingot",
+      "itemId": 5413,
+      "link": "|H0:item:5413:1:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 1,
+      "total": 1240,
+      "kind": "materials",
+      "sub": "blacksmithing",
+      "locations": [
+        {
+          "label": "Craft bag (@Brindlewick)",
+          "kind": "craftbag",
+          "count": 1240,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Rosin",
+      "itemId": 54178,
+      "link": "|H0:item:54178:33:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 3,
+      "total": 9,
+      "kind": "materials",
+      "sub": "woodworking",
+      "locations": [
+        {
+          "label": "Craft bag (@Brindlewick)",
+          "kind": "craftbag",
+          "count": 9,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Tempering Alloy",
+      "itemId": 54173,
+      "link": "|H0:item:54173:34:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 5,
+      "total": 2,
+      "kind": "materials",
+      "sub": "blacksmithing",
+      "locations": [
+        {
+          "label": "Seluna Vey",
+          "kind": "character",
+          "count": 2,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Necklace of the Gilded Wolf",
+      "itemId": 130001,
+      "link": "|H0:item:130001:363:50:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 5,
+      "total": 1,
+      "kind": "jewelry",
+      "locations": [
+        {
+          "label": "Seluna Vey (worn)",
+          "kind": "worn",
+          "count": 1,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Companion's Jerkin",
+      "itemId": 140001,
+      "link": "|H0:item:140001:2:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 2,
+      "total": 1,
+      "kind": "armor",
+      "locations": [
+        {
+          "label": "Bastian Hallix (companion)",
+          "kind": "companion",
+          "count": 1,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Statue of the Scaled Court",
+      "itemId": 150001,
+      "link": "|H0:item:150001:4:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 4,
+      "total": 1,
+      "kind": "furnishings",
+      "locations": [
+        {
+          "label": "Furniture vault (@Brindlewick)",
+          "kind": "vault",
+          "count": 1,
+          "account": "@Brindlewick"
+        }
+      ]
+    },
+    {
+      "name": "Worn Boot",
+      "itemId": 160001,
+      "link": "|H0:item:160001:0:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
+      "quality": 0,
+      "total": 1,
+      "kind": "misc",
+      "locations": [
+        {
+          "label": "Torvald Fernhelm",
+          "kind": "character",
+          "count": 1,
+          "account": "@Brindlewick"
+        }
+      ]
+    }
   ],
   "characters": {
     "characters": [
-      { "name": "Brindle Ashcoat", "account": "@Brindlewick", "server": "NA Megaserver", "level": 50, "champion": true, "class": "Templar", "race": "Breton", "alliance": "Daggerfall Covenant", "skillPoints": "3/210", "skyshards": "320/579", "riding": { "speed": "60/60", "stamina": "60/60", "carry": "60/60", "nextLesson": null, "complete": true }, "researching": 3, "researchNext": 1796688000, "researchDone": 0, "researchCrafts": [{ "craft": "Blacksmithing", "slots": 3, "running": [{ "endsAt": 1796688000, "opensLine": true, "hasItem": true }], "linesOpen": 9, "linesWithItem": 4, "itemsWhere": ["Brindle Ashcoat", "Bank"], "known": 80, "total": 126 }, { "craft": "Clothing", "slots": 3, "running": [{ "endsAt": 1796774400, "opensLine": true, "hasItem": true }, { "endsAt": 1796860800, "opensLine": true, "hasItem": true }], "linesOpen": 6, "linesWithItem": 0, "known": 98, "total": 126 }, { "craft": "Woodworking", "slots": 3, "running": [], "linesOpen": 0, "linesWithItem": 0, "known": 54, "total": 54 }, { "craft": "Jewelry Crafting", "slots": 2, "running": [], "linesOpen": 2, "linesWithItem": 1, "itemsWhere": ["Bank"], "known": 12, "total": 18 }], "gold": 184250, "alliancePoints": 12000, "telVar": 300, "writVouchers": 412, "spaceUsed": 155, "spaceMax": 160 },
-      { "name": "Seluna Vey", "account": "@Brindlewick", "server": "NA Megaserver", "level": 50, "champion": true, "class": "Sorcerer", "race": "High Elf", "alliance": "Aldmeri Dominion", "skillPoints": "0/120", "skyshards": "47/579", "riding": { "speed": "60/60", "stamina": "33/60", "carry": "60/60", "nextLesson": 1796421600, "complete": false }, "researching": 0, "researchNext": null, "researchDone": 1, "researchCrafts": [{ "craft": "Blacksmithing", "slots": 1, "running": [], "linesOpen": 4, "linesWithItem": 2, "itemsWhere": ["Torvald Fernhelm"], "known": 20, "total": 126 }, { "craft": "Clothing", "slots": 2, "running": [], "linesOpen": 9, "linesWithItem": 3, "itemsWhere": ["Seluna Vey"], "known": 31, "total": 126 }, { "craft": "Woodworking", "slots": 1, "running": [], "linesOpen": 3, "linesWithItem": 1, "itemsWhere": ["Bank"], "known": 15, "total": 54 }, { "craft": "Jewelry Crafting", "slots": 1, "running": [], "linesOpen": 2, "linesWithItem": 0, "known": 4, "total": 18 }], "gold": 52300, "alliancePoints": 0, "telVar": 0, "writVouchers": 20, "spaceUsed": 90, "spaceMax": 120 },
-      { "name": "Torvald Fernhelm", "account": "@Brindlewick", "server": "NA Megaserver", "level": 37, "champion": false, "class": "Dragonknight", "race": "Nord", "alliance": "Ebonheart Pact", "skillPoints": "2/64", "skyshards": "12/579", "riding": { "speed": "40/60", "stamina": "12/60", "carry": "20/60", "nextLesson": 1796446800, "complete": false }, "researching": 2, "researchNext": 1796536800, "researchDone": 0, "researchCrafts": [{ "craft": "Blacksmithing", "slots": 1, "running": [{ "endsAt": 1796536800, "opensLine": true, "hasItem": true }], "linesOpen": 13, "linesWithItem": 4, "itemsWhere": ["Torvald Fernhelm", "Bank", "Brindle Ashcoat"], "known": 3, "total": 126 }, { "craft": "Clothing", "slots": 1, "running": [{ "endsAt": 1796608800, "opensLine": true, "hasItem": true }], "linesOpen": 13, "linesWithItem": 2, "itemsWhere": ["Torvald Fernhelm"], "known": 2, "total": 126 }, { "craft": "Woodworking", "slots": 1, "running": [], "linesOpen": 6, "linesWithItem": 1, "itemsWhere": ["Bank"], "known": 1, "total": 54 }, { "craft": "Jewelry Crafting", "slots": 1, "running": [], "linesOpen": 2, "linesWithItem": 0, "known": 0, "total": 18 }], "gold": 1200, "alliancePoints": 0, "telVar": 0, "writVouchers": 0, "spaceUsed": 40, "spaceMax": 80 },
-      { "name": "Pip Ashcoat", "account": "@Brindlewick", "server": "NA Megaserver", "level": 6, "champion": false, "class": "Warden", "race": "Wood Elf", "alliance": "Aldmeri Dominion", "skillPoints": "1/9", "skyshards": "1/579", "riding": { "speed": "0/60", "stamina": "0/60", "carry": "0/60", "nextLesson": null, "complete": false }, "researching": 0, "researchNext": null, "researchDone": 0, "gold": null, "alliancePoints": null, "telVar": null, "writVouchers": null, "spaceUsed": null, "spaceMax": null }
+      {
+        "name": "Brindle Ashcoat",
+        "account": "@Brindlewick",
+        "server": "NA Megaserver",
+        "level": 50,
+        "champion": true,
+        "class": "Templar",
+        "race": "Breton",
+        "alliance": "Daggerfall Covenant",
+        "skillPoints": "3/210",
+        "skyshards": "320/579",
+        "riding": {
+          "speed": "60/60",
+          "stamina": "60/60",
+          "carry": "60/60",
+          "nextLesson": null,
+          "complete": true
+        },
+        "researching": 3,
+        "researchNext": 1796688000,
+        "researchDone": 0,
+        "researchCrafts": [
+          {
+            "craft": "Blacksmithing",
+            "slots": 3,
+            "running": [
+              {
+                "endsAt": 1796688000,
+                "opensLine": true,
+                "hasItem": true
+              }
+            ],
+            "linesOpen": 9,
+            "linesWithItem": 4,
+            "itemsWhere": [
+              "Brindle Ashcoat",
+              "Bank"
+            ],
+            "known": 80,
+            "total": 126
+          },
+          {
+            "craft": "Clothing",
+            "slots": 3,
+            "running": [
+              {
+                "endsAt": 1796774400,
+                "opensLine": true,
+                "hasItem": true
+              },
+              {
+                "endsAt": 1796860800,
+                "opensLine": true,
+                "hasItem": true
+              }
+            ],
+            "linesOpen": 6,
+            "linesWithItem": 0,
+            "known": 98,
+            "total": 126
+          },
+          {
+            "craft": "Woodworking",
+            "slots": 3,
+            "running": [],
+            "linesOpen": 0,
+            "linesWithItem": 0,
+            "known": 54,
+            "total": 54
+          },
+          {
+            "craft": "Jewelry Crafting",
+            "slots": 2,
+            "running": [],
+            "linesOpen": 2,
+            "linesWithItem": 1,
+            "itemsWhere": [
+              "Bank"
+            ],
+            "known": 12,
+            "total": 18
+          }
+        ],
+        "gold": 184250,
+        "alliancePoints": 12000,
+        "telVar": 300,
+        "writVouchers": 412,
+        "spaceUsed": 155,
+        "spaceMax": 160
+      },
+      {
+        "name": "Seluna Vey",
+        "account": "@Brindlewick",
+        "server": "NA Megaserver",
+        "level": 50,
+        "champion": true,
+        "class": "Sorcerer",
+        "race": "High Elf",
+        "alliance": "Aldmeri Dominion",
+        "skillPoints": "0/120",
+        "skyshards": "47/579",
+        "riding": {
+          "speed": "60/60",
+          "stamina": "33/60",
+          "carry": "60/60",
+          "nextLesson": 1796421600,
+          "complete": false
+        },
+        "researching": 0,
+        "researchNext": null,
+        "researchDone": 1,
+        "researchCrafts": [
+          {
+            "craft": "Blacksmithing",
+            "slots": 1,
+            "running": [],
+            "linesOpen": 4,
+            "linesWithItem": 2,
+            "itemsWhere": [
+              "Torvald Fernhelm"
+            ],
+            "known": 20,
+            "total": 126
+          },
+          {
+            "craft": "Clothing",
+            "slots": 2,
+            "running": [],
+            "linesOpen": 9,
+            "linesWithItem": 3,
+            "itemsWhere": [
+              "Seluna Vey"
+            ],
+            "known": 31,
+            "total": 126
+          },
+          {
+            "craft": "Woodworking",
+            "slots": 1,
+            "running": [],
+            "linesOpen": 3,
+            "linesWithItem": 1,
+            "itemsWhere": [
+              "Bank"
+            ],
+            "known": 15,
+            "total": 54
+          },
+          {
+            "craft": "Jewelry Crafting",
+            "slots": 1,
+            "running": [],
+            "linesOpen": 2,
+            "linesWithItem": 0,
+            "known": 4,
+            "total": 18
+          }
+        ],
+        "gold": 52300,
+        "alliancePoints": 0,
+        "telVar": 0,
+        "writVouchers": 20,
+        "spaceUsed": 90,
+        "spaceMax": 120
+      },
+      {
+        "name": "Torvald Fernhelm",
+        "account": "@Brindlewick",
+        "server": "NA Megaserver",
+        "level": 37,
+        "champion": false,
+        "class": "Dragonknight",
+        "race": "Nord",
+        "alliance": "Ebonheart Pact",
+        "skillPoints": "2/64",
+        "skyshards": "12/579",
+        "riding": {
+          "speed": "40/60",
+          "stamina": "12/60",
+          "carry": "20/60",
+          "nextLesson": 1796446800,
+          "complete": false
+        },
+        "researching": 2,
+        "researchNext": 1796536800,
+        "researchDone": 0,
+        "researchCrafts": [
+          {
+            "craft": "Blacksmithing",
+            "slots": 1,
+            "running": [
+              {
+                "endsAt": 1796536800,
+                "opensLine": true,
+                "hasItem": true
+              }
+            ],
+            "linesOpen": 13,
+            "linesWithItem": 4,
+            "itemsWhere": [
+              "Torvald Fernhelm",
+              "Bank",
+              "Brindle Ashcoat"
+            ],
+            "known": 3,
+            "total": 126
+          },
+          {
+            "craft": "Clothing",
+            "slots": 1,
+            "running": [
+              {
+                "endsAt": 1796608800,
+                "opensLine": true,
+                "hasItem": true
+              }
+            ],
+            "linesOpen": 13,
+            "linesWithItem": 2,
+            "itemsWhere": [
+              "Torvald Fernhelm"
+            ],
+            "known": 2,
+            "total": 126
+          },
+          {
+            "craft": "Woodworking",
+            "slots": 1,
+            "running": [],
+            "linesOpen": 6,
+            "linesWithItem": 1,
+            "itemsWhere": [
+              "Bank"
+            ],
+            "known": 1,
+            "total": 54
+          },
+          {
+            "craft": "Jewelry Crafting",
+            "slots": 1,
+            "running": [],
+            "linesOpen": 2,
+            "linesWithItem": 0,
+            "known": 0,
+            "total": 18
+          }
+        ],
+        "gold": 1200,
+        "alliancePoints": 0,
+        "telVar": 0,
+        "writVouchers": 0,
+        "spaceUsed": 40,
+        "spaceMax": 80
+      },
+      {
+        "name": "Pip Ashcoat",
+        "account": "@Brindlewick",
+        "server": "NA Megaserver",
+        "level": 6,
+        "champion": false,
+        "class": "Warden",
+        "race": "Wood Elf",
+        "alliance": "Aldmeri Dominion",
+        "skillPoints": "1/9",
+        "skyshards": "1/579",
+        "riding": {
+          "speed": "0/60",
+          "stamina": "0/60",
+          "carry": "0/60",
+          "nextLesson": null,
+          "complete": false
+        },
+        "researching": 0,
+        "researchNext": null,
+        "researchDone": 0,
+        "gold": null,
+        "alliancePoints": null,
+        "telVar": null,
+        "writVouchers": null,
+        "spaceUsed": null,
+        "spaceMax": null
+      }
     ],
     "craftstore": true,
     "iifa": true,
@@ -229,13 +1158,262 @@
   "watchlist": [
     {
       "key": "NA:211:4:1:-1",
-      "item": { "ttcId": 211, "name": "Dreugh Wax", "label": "Legendary", "quality": 4, "level": 1, "traitId": null, "region": "NA", "target": 13000, "addedFair": 16500, "lastFair": 16400, "addedMs": 1795000000000 },
-      "current": { "quality": 4, "level": 1, "traitId": -1, "label": "Legendary", "avg": 15000, "min": 12000, "max": 21000, "suggested": 14200, "saleAvg": 14800, "listings": 85, "amount": 85, "sales": 40, "dealUnder": 12070, "ttcUrl": "https://us.tamrieltradecentre.com/pc/Trade/SearchResult?ItemID=211&ItemNamePattern=Dreugh%20Wax" },
+      "item": {
+        "ttcId": 211,
+        "name": "Dreugh Wax",
+        "label": "Legendary",
+        "quality": 4,
+        "level": 1,
+        "traitId": null,
+        "region": "NA",
+        "target": 13000,
+        "addedFair": 16500,
+        "lastFair": 16400,
+        "addedMs": 1795000000000
+      },
+      "current": {
+        "quality": 4,
+        "level": 1,
+        "traitId": -1,
+        "label": "Legendary",
+        "avg": 15000,
+        "min": 12000,
+        "max": 21000,
+        "suggested": 14200,
+        "saleAvg": 14800,
+        "listings": 85,
+        "amount": 85,
+        "sales": 40,
+        "dealUnder": 12070,
+        "ttcUrl": "https://us.tamrieltradecentre.com/pc/Trade/SearchResult?ItemID=211&ItemNamePattern=Dreugh%20Wax"
+      },
       "fairNow": 14200,
       "changePct": -13.4,
       "sinceAddedPct": -13.9,
       "alert": "fair price dropped 13% since the last check"
     }
   ],
-  "ttcRegion": "NA"
+  "ttcRegion": "NA",
+  "inbox": {
+    "seen": 0,
+    "outcomes": []
+  },
+  "sales": [
+    {
+      "time": 1796394240,
+      "itemId": 54177,
+      "name": "Dreugh Wax",
+      "quantity": 1,
+      "price": 9800,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1796169600,
+      "itemId": 64222,
+      "name": "Perfect Roe",
+      "quantity": 1,
+      "price": 14850,
+      "guild": "Moonlit Market",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1795944960,
+      "itemId": 54173,
+      "name": "Tempering Alloy",
+      "quantity": 2,
+      "price": 21700,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1795720320,
+      "itemId": 54181,
+      "name": "Kuta",
+      "quantity": 3,
+      "price": 14850,
+      "guild": "Ashen Wharf Company",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1795495680,
+      "itemId": 57591,
+      "name": "Crafting Motif 15: Dwarven Style",
+      "quantity": 1,
+      "price": 7600,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1795271040,
+      "itemId": 68233,
+      "name": "Recipe: Jasmine Moonshine",
+      "quantity": 1,
+      "price": 4500,
+      "guild": "Moonlit Market",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1795046400,
+      "itemId": 68342,
+      "name": "Hakeijo",
+      "quantity": 1,
+      "price": 8550,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1794821761,
+      "itemId": 54178,
+      "name": "Rosin",
+      "quantity": 4,
+      "price": 32300,
+      "guild": "Ashen Wharf Company",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1794597120,
+      "itemId": 30164,
+      "name": "Columbine",
+      "quantity": 40,
+      "price": 5850,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1794372480,
+      "itemId": 64504,
+      "name": "Dwarven Oil",
+      "quantity": 5,
+      "price": 8900,
+      "guild": "Moonlit Market",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1794147840,
+      "itemId": 0,
+      "name": "Mundus Stone: The Thief",
+      "quantity": 1,
+      "price": 2500,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1793923200,
+      "itemId": 56862,
+      "name": "Potent Nirncrux",
+      "quantity": 2,
+      "price": 26350,
+      "guild": "Ashen Wharf Company",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1793698560,
+      "itemId": 54177,
+      "name": "Dreugh Wax",
+      "quantity": 1,
+      "price": 10500,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1793473920,
+      "itemId": 64222,
+      "name": "Perfect Roe",
+      "quantity": 1,
+      "price": 15550,
+      "guild": "Moonlit Market",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1793249281,
+      "itemId": 54173,
+      "name": "Tempering Alloy",
+      "quantity": 2,
+      "price": 22400,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1793024640,
+      "itemId": 54181,
+      "name": "Kuta",
+      "quantity": 3,
+      "price": 13800,
+      "guild": "Ashen Wharf Company",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1792800000,
+      "itemId": 57591,
+      "name": "Crafting Motif 15: Dwarven Style",
+      "quantity": 1,
+      "price": 6550,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1792575360,
+      "itemId": 68233,
+      "name": "Recipe: Jasmine Moonshine",
+      "quantity": 1,
+      "price": 5200,
+      "guild": "Moonlit Market",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1792350720,
+      "itemId": 68342,
+      "name": "Hakeijo",
+      "quantity": 1,
+      "price": 9250,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1792126080,
+      "itemId": 54178,
+      "name": "Rosin",
+      "quantity": 4,
+      "price": 33000,
+      "guild": "Ashen Wharf Company",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1791901440,
+      "itemId": 30164,
+      "name": "Columbine",
+      "quantity": 40,
+      "price": 4800,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1791676800,
+      "itemId": 64504,
+      "name": "Dwarven Oil",
+      "quantity": 5,
+      "price": 7850,
+      "guild": "Moonlit Market",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1791452160,
+      "itemId": 0,
+      "name": "Mundus Stone: The Thief",
+      "quantity": 1,
+      "price": 3200,
+      "guild": "Silver Scale Traders",
+      "account": "@Brindlewick"
+    },
+    {
+      "time": 1791227520,
+      "itemId": 56862,
+      "name": "Potent Nirncrux",
+      "quantity": 2,
+      "price": 27050,
+      "guild": "Ashen Wharf Company",
+      "account": "@Brindlewick"
+    }
+  ]
 }
