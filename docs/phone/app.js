@@ -206,6 +206,7 @@
     for (const x of snap.sales || []) x._s = `${x.name || ""} ${x.guild || ""}`.toLowerCase();
     S.snap = snap;
     S.built = {};
+    S.fresh = true; // the page you're on settles in, card by card
     settle(snap);
   }
 
@@ -408,9 +409,14 @@
     if (!el) return;
     announce(text);
     el.textContent = text;
+    el.classList.remove("leaving");
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (el.hidden = true), 4000);
+    // It rises in (CSS), and sinks away before it goes.
+    toastTimer = setTimeout(() => {
+      el.classList.add("leaving");
+      toastTimer = setTimeout(() => (el.hidden = true), still() ? 0 : 200);
+    }, 4000);
   }
 
   // ---------- page frame ----------
@@ -518,6 +524,11 @@
     if (!S.built[tab]) {
       VIEWS[tab]($(`v-${tab}`));
       S.built[tab] = true;
+      // A new copy (or the first): its cards settle in one after another.
+      if (S.fresh) {
+        S.fresh = false;
+        settleIn($(`v-${tab}`));
+      }
     }
     if (changed) window.scrollTo(0, S.scroll[tab] || 0);
     placePill(changed);
@@ -535,6 +546,18 @@
   function moveIn(el, frames, ms) {
     if (!el || still() || !el.animate) return;
     el.animate(frames, { duration: ms, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  }
+  /** The cards you can see rise in one after another (only those on screen,
+      so a long page doesn't keep you waiting). */
+  function settleIn(view) {
+    if (!view || still() || !view.animate) return;
+    const vh = innerHeight;
+    let i = 0;
+    for (const c of view.querySelectorAll(".card, .lead, .acct-head")) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) continue;
+      c.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(i++, 7) * 45, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" });
+    }
   }
   /** Put the tab bar's pill behind the current tab's icon, sliding there
       when `slide` (and the pill was already showing). */
@@ -1155,7 +1178,7 @@
   function renderTrade(el) {
     // Your sales' totals, the prices you watch, then the (long) list of sales.
     el.innerHTML = pendingHtml(PEND_OPS.trade) + salesHtml(watchHtml());
-    salesChart();
+    salesChart(true);
     salesList();
   }
   function salesHtml(between = "") {
@@ -1221,7 +1244,7 @@
     }
     return b;
   }
-  function salesChart() {
+  function salesChart(grow) {
     const el = $("schart");
     if (!el) return;
     const mode = ui.trade.chart;
@@ -1246,6 +1269,10 @@
       <p class="chart-cap">${esc(when)}: <b class="num">${gp(x.gold)}</b> gold · ${plural(x.n, "sale")}</p>`;
     // (Placed here: the page's CSP allows no style attributes in its HTML.)
     for (const t of el.querySelectorAll(".ticks span")) t.style.left = t.dataset.x;
+    // A new chart (not a tap on a bar): its bars grow up, left to right.
+    if (grow && !still() && el.animate) {
+      el.querySelectorAll(".sb").forEach((b, i) => b.animate([{ transform: "scaleY(0)" }, { transform: "none" }], { duration: 460, delay: i * 14, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
+    }
   }
   function salesList() {
     const el = $("slist");
@@ -1553,12 +1580,12 @@
     if (a === "sales-acct") {
       ui.trade.acct = t.dataset.acct;
       for (const b of document.querySelectorAll('[data-act="sales-acct"]')) b.setAttribute("aria-pressed", String(b.dataset.acct === ui.trade.acct));
-      salesChart();
+      salesChart(true);
       return salesList();
     }
     if (a === "sales-chart") {
       Object.assign(ui.trade, { chart: t.dataset.v, bar: null });
-      return salesChart();
+      return salesChart(true);
     }
     if (a === "sales-bar") {
       ui.trade.bar = Number(t.dataset.i);
@@ -1834,39 +1861,79 @@
 
   // ---------- pull to refresh ----------
   // Pulling down from the top of the page fetches the copy again, like the
-  // refresh button (which then spins). The page's own bounce opens a gap at
-  // the top; the arrow fills in and turns as you pull, and past PULL letting
-  // go refreshes.
-  const PULL = 80;
+  // refresh button. The page follows your finger, less and less the further
+  // you pull, and the arrow comes out from under the top bar into the gap it
+  // leaves, turning as you go. Past PULL_AT letting go keeps the gap open,
+  // the arrow spinning, until the copy is in; then the page slides back.
+  const PULL_AT = 64; // how far the page has moved (not the finger)
+  const PULL_REST = 56; // where it waits while the copy comes in
+  const PULL_HOLD = 600; // and for at least this long (ms)
+  const damp = (d) => (0.9 * d) / (1 + d / 260);
+  const EASE = "cubic-bezier(.2, .8, .2, 1)";
   let pull = null;
+  let pulled = 0;
   const ptr = $("ptr");
-  const canPull = () => !!S.pairing && !S.busy && !document.querySelector("dialog[open]") && !document.documentElement.classList.contains("scanning") && window.scrollY <= 0;
-  const pullShow = (d) => {
-    const armed = d >= PULL;
-    if (armed && !pull.armed) haptic("light");
-    pull.armed = armed;
-    ptr.hidden = d <= 4;
-    ptr.style.setProperty("--p", Math.min(d / PULL, 1).toFixed(3));
-    ptr.classList.toggle("armed", armed);
-  };
+  const content = document.querySelector("main");
+  const canPull = () => !!S.pairing && !S.busy && !ptr.classList.contains("spinning") && !document.querySelector("dialog[open]") && !document.documentElement.classList.contains("scanning") && window.scrollY <= 0;
+  /** Move the page down `px` (0: back in place), with the arrow in the gap. */
+  function pullTo(px, ms = 0) {
+    pulled = px;
+    const t = ms && !still() ? `transform ${ms}ms ${EASE}` : "none";
+    content.style.transition = t;
+    content.style.transform = px > 0 ? `translateY(${px.toFixed(1)}px)` : "";
+    // From fully under the top bar at 0 to the middle of the gap at PULL_REST
+    // and beyond; it turns with the pull and fades in over the first part.
+    const hb = document.querySelector(".top").getBoundingClientRect().bottom;
+    const y = px <= PULL_REST ? hb - 36 + (px * 46) / PULL_REST : hb + (px - 36) / 2;
+    ptr.style.transition = ms && !still() ? `transform ${ms}ms ${EASE}, opacity ${ms}ms ${EASE}` : "none";
+    ptr.style.transform = `translateY(${y.toFixed(1)}px) rotate(${Math.round(Math.min(px / PULL_AT, 1.4) * 270)}deg)`;
+    ptr.style.opacity = Math.min(px / (PULL_AT * 0.6), 1).toFixed(3);
+    if (px > 0) ptr.hidden = false;
+  }
+  /** Slide back and put the arrow away. */
+  function pullBack() {
+    pullTo(0, 320);
+    setTimeout(() => {
+      if (pulled > 0) return;
+      ptr.hidden = true;
+      ptr.classList.remove("armed", "spinning");
+      content.style.transition = "";
+    }, still() ? 0 : 330);
+  }
   document.addEventListener("touchstart", (ev) => {
     pull = ev.touches.length === 1 && canPull() ? { y: ev.touches[0].clientY, armed: false } : null;
   }, { passive: true });
+  // Not passive: while pulling, the page's own bounce mustn't move it too.
   document.addEventListener("touchmove", (ev) => {
     if (!pull) return;
     if (ev.touches.length !== 1 || window.scrollY > 0) {
       pull = null;
-      ptr.hidden = true;
-      return;
+      return pullBack();
     }
-    pullShow(Math.max(0, ev.touches[0].clientY - pull.y));
-  }, { passive: true });
-  const pullEnd = (go) => {
+    const d = ev.touches[0].clientY - pull.y;
+    if (d <= 0) {
+      if (pulled) pullTo(0);
+      return; // scrolling up the page as usual
+    }
+    if (ev.cancelable) ev.preventDefault();
+    const px = damp(d);
+    const armed = px >= PULL_AT;
+    if (armed && !pull.armed) haptic("light");
+    pull.armed = armed;
+    ptr.classList.toggle("armed", armed);
+    pullTo(px);
+  }, { passive: false });
+  const pullEnd = async (go) => {
     if (!pull) return;
     go = go && pull.armed;
     pull = null;
-    ptr.hidden = true;
-    if (go) refresh();
+    if (!go) return pullBack();
+    // Hold the gap open with the arrow spinning, for at least PULL_HOLD so
+    // you can see it's fetching (a quick fetch would otherwise just blink).
+    ptr.classList.add("spinning");
+    pullTo(PULL_REST, 260);
+    await Promise.all([refresh(), new Promise((r) => setTimeout(r, PULL_HOLD))]);
+    pullBack();
   };
   document.addEventListener("touchend", () => pullEnd(true), { passive: true });
   document.addEventListener("touchcancel", () => pullEnd(false), { passive: true });
