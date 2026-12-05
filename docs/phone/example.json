@@ -1415,5 +1415,9 @@
       "guild": "Ashen Wharf Company",
       "account": "@Brindlewick"
     }
+  ],
+  "pcs": [
+    { "name": "Gaming PC", "os": "windows", "lastSeenMs": 1796428800000, "thisOne": true },
+    { "name": "Laptop", "os": "macos", "lastSeenMs": 1796335200000, "thisOne": false }
   ]
 }

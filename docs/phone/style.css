@@ -342,6 +342,10 @@ dialog {
   color: var(--text);
 }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog[open] { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+/* While a sheet is open the page behind it stays put (iOS scrolls the page
+   under a modal dialog otherwise); app.js sets this. */
+html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
 .sheet {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -350,6 +354,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 }
 .sheet h2 { margin-bottom: 10px; }
 .sheet-actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 16px; }
+.pcs { margin: 4px 0 14px; }
+.pcs h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; }
+.pc-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.pc-row:first-of-type { border-top: 0; }
+.pc-row .name { font-weight: 600; }
+.pcs .hint { margin: 8px 0 0; }
 .small-print { margin: 6px 0; }
 .small-print summary { color: var(--muted); font-size: .9rem; padding: 11px 0; cursor: pointer; }
 .small-print .btn { margin-top: 4px; }

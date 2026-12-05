@@ -1644,6 +1644,16 @@
 
   $("refresh").addEventListener("click", () => refresh());
 
+  // ---------- while a sheet is open, the page behind it stays put ----------
+  // iOS scrolls the page under a modal dialog; stop that while one is open,
+  // and let it go on close (before anything that then scrolls, like a search
+  // result's jump).
+  const lockPage = () => document.documentElement.classList.add("locked");
+  function unlockPage() {
+    if (!document.querySelector("dialog[open]")) document.documentElement.classList.remove("locked");
+  }
+  for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", unlockPage);
+
   // ---------- search across every page ----------
   // One box for characters, guilds, items, motifs/recipes/plans and sales: a
   // few of each, and a tap goes to it (or to the page with the search filled
@@ -1677,11 +1687,16 @@
     if (!S.snap) return;
     $("fq").value = "";
     $("fres").innerHTML = findHtml("");
+    lockPage();
     if (find.showModal) find.showModal();
     else find.setAttribute("open", "");
     $("fq").focus();
   }
-  const closeFind = () => (find.close ? find.close() : find.removeAttribute("open"));
+  const closeFind = () => {
+    if (find.close) find.close();
+    else find.removeAttribute("open");
+    unlockPage();
+  };
   /** Goes to a page (from its top, rebuilt when `rebuild`), and to a card on
       it (marked a moment) or, with `mark` false, just to that part of it. */
   function goTo(tab, card, rebuild, mark = true) {
@@ -1783,6 +1798,29 @@
 
   // The "more" sheet: about, copy link, forget this phone.
   const about = $("about");
+  // The PCs that send here: every PC in Sync PCs shares this phone's pairing
+  // (Hireling keeps it in the sync folder), so adding a PC is done there.
+  const OS_NAME = { windows: "Windows", macos: "Mac", linux: "Linux" };
+  function pcsHtml(s) {
+    const add = `To add a PC, open Hireling on it → <b>Sync PCs</b> and choose the same folder. It starts sending here by itself.`;
+    if (!s) return "";
+    // Older Hireling doesn't say which PCs are in Sync PCs.
+    if (!Array.isArray(s.pcs)) return `<p class="faint small hint">Every PC in Hireling's Sync PCs sends to this phone. ${add}</p>`;
+    if (!s.pcs.length)
+      return `<h3>Your PCs</h3><p class="faint small">Only ${esc(s.machineName || "your PC")} sends here. To have another PC send too, turn on <b>Sync PCs</b> in Hireling on both, with the same cloud folder.</p>`;
+    const rows = s.pcs
+      .map((p) => {
+        const stale = !p.thisOne && Date.now() - p.lastSeenMs > 2 * 86400e3;
+        const when = p.thisOne ? "made this copy" : `checked in ${since(p.lastSeenMs)}`;
+        return `<div class="pc-row"><span><span class="name">${esc(p.name)}</span> <span class="faint small">${esc(OS_NAME[p.os] || p.os || "")}</span></span><span class="small ${stale ? "c-upd" : "faint"}">${esc(when)}</span></div>`;
+      })
+      .join("");
+    const stale = s.pcs.filter((p) => !p.thisOne && Date.now() - p.lastSeenMs > 2 * 86400e3);
+    const nudge = stale.length
+      ? `<p class="small hint c-upd">${stale.map((p) => esc(p.name)).join(" and ")} ${stale.length === 1 ? "hasn't" : "haven't"} synced in a while, so ${stale.length === 1 ? "it isn't" : "they aren't"} sending here. Open Hireling there, and check its cloud drive is syncing.</p>`
+      : "";
+    return `<h3>Your PCs</h3>${rows}${nudge}<p class="faint small hint">Each sends here after you play on it. ${add}</p>`;
+  }
   let forgetArmed = null;
   function disarmForget() {
     clearTimeout(forgetArmed);
@@ -1798,16 +1836,22 @@
       : S.pairing
         ? "Paired, nothing shown yet."
         : "Not paired yet.";
+    $("pcs").innerHTML = S.state === "example" || S.pairing ? pcsHtml(s) : "";
     $("copy-link").textContent = "Copy this phone's link";
     $("copy-link").disabled = !S.pairing;
     $("forget").disabled = !S.pairing;
     disarmForget();
     drawNotify();
     loadNotify().then(drawNotify);
+    lockPage();
     if (about.showModal) about.showModal();
     else about.setAttribute("open", "");
   });
-  const closeAbout = () => (about.close ? about.close() : about.removeAttribute("open"));
+  const closeAbout = () => {
+    if (about.close) about.close();
+    else about.removeAttribute("open");
+    unlockPage();
+  };
   $("about-close").addEventListener("click", closeAbout);
   about.addEventListener("click", (ev) => {
     if (ev.target === about) closeAbout();
