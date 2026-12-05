@@ -2,6 +2,9 @@
    neutrals; amber, red and green only for statuses) and type (Atkinson
    Hyperlegible, JetBrains Mono for numbers), light or dark like the phone. */
 :root {
+  /* Motion: a quick settle with a touch of overshoot, and a soft stop. */
+  --spring: cubic-bezier(.34, 1.36, .5, 1);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
   --bg: #131519;
   --bar: #1f232a;
   --bar-line: #383e48;
@@ -277,6 +280,8 @@ main {
 .star svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .star[aria-pressed="true"] { color: #f5c542; }
 .star[aria-pressed="true"] svg { fill: currentColor; }
+.star.pop svg { animation: star-pop .45s var(--spring); }
+@keyframes star-pop { 0% { transform: scale(.6) rotate(-18deg); } 60% { transform: scale(1.25) rotate(6deg); } 100% { transform: none; } }
 /* Opened from a widget: the character, marked a moment. */
 .ch.flash { animation: flash 1.6s ease-out; }
 @keyframes flash { from { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); } }
@@ -326,10 +331,17 @@ main {
   cursor: pointer;
   min-width: 0;
 }
-/* The icon sits in a pill that fills in for the page you're on. */
-.tabs button svg { width: 26px; height: 26px; padding: 3px 12px; box-sizing: content-box; border-radius: 16px; }
+/* The icon sits in a pill that fills in for the page you're on. Once app.js
+   has placed it, one pill (#tab-pill) slides from page to page instead. */
+.tabs button svg { position: relative; z-index: 1; width: 26px; height: 26px; padding: 3px 12px; box-sizing: content-box; border-radius: 16px; transition: transform .3s var(--spring); }
+.tabs button { transition: color .2s ease; }
 .tabs button[aria-current="page"] { color: var(--accent); }
 .tabs button[aria-current="page"] svg { background: var(--accent-soft); }
+.tabs button:active svg { transform: scale(.88); transition-duration: .1s; }
+.tab-pill { position: absolute; left: 0; top: 0; border-radius: 16px; background: var(--accent-soft); pointer-events: none; opacity: 0; }
+.tabs.pill-ready .tab-pill { opacity: 1; }
+.tabs.pill-ready button[aria-current="page"] svg { background: transparent; }
+.tabs.pill-anim .tab-pill { transition: transform .42s var(--spring), width .42s var(--spring); }
 
 /* ---------- about sheet ---------- */
 dialog {
@@ -343,6 +355,15 @@ dialog {
 }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog[open] { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+/* Sheets slide up (and back down when closed; app.js waits for that). */
+dialog[open] .sheet { animation: sheet-in .34s var(--ease-out); }
+dialog[open]::backdrop { animation: fade-in .25s ease-out; }
+dialog.closing .sheet { animation: sheet-out .2s ease-in forwards; }
+dialog.closing::backdrop { animation: fade-out .2s ease-in forwards; }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
 /* While a sheet is open the page behind it stays put (iOS scrolls the page
    under a modal dialog otherwise); app.js sets this. */
 html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
@@ -368,7 +389,12 @@ html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
   .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   dialog { margin: auto; }
   .sheet { border-radius: 16px; }
+  /* A card in the middle of a wide screen: it grows in rather than slides up. */
+  dialog[open] .sheet { animation-name: pop-in; }
+  dialog.closing .sheet { animation-name: pop-out; }
 }
+@keyframes pop-in { from { opacity: 0; transform: scale(.95); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(.97); } }
 
 /* ---------- in the iPhone / Android app (phone-app/) ---------- */
 .in-app .web-only { display: none; }
@@ -467,6 +493,9 @@ html.scanning body > :not(#scanner) { visibility: hidden; }
 /* ---------- search across every page ---------- */
 dialog.find { margin: 0 auto auto; height: 100%; max-height: 100%; max-width: 680px; }
 dialog.find::backdrop { background: var(--bg); }
+dialog.find[open] { animation: rise-in .22s var(--ease-out); }
+dialog.find.closing { animation: fade-out .16s ease-in forwards; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
 .find-sheet { min-height: 100%; background: var(--bg); padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .find-bar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; background: var(--bg); padding-bottom: 8px; }
 .find-bar .search { flex: 1; margin: 0; }
@@ -481,3 +510,13 @@ dialog.find::backdrop { background: var(--bg); }
 
 /* Read by VoiceOver, not shown. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- motion ---------- */
+/* Presses give a little (buttons, chips, the star), and nothing moves at all
+   with Reduce Motion on. */
+.btn, .icon-btn, .chips button, .seg button, .star { transition: transform .12s ease, background-color .15s ease, color .15s ease; }
+.btn:active, .chips button:active, .seg button:active { transform: scale(.96); }
+.icon-btn:active, .star:active { transform: scale(.9); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, dialog::backdrop { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

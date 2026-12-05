@@ -505,6 +505,8 @@
   function showTab(tab, keepScroll) {
     if (!keepScroll && S.tab !== tab) S.scroll[S.tab] = window.scrollY;
     const changed = S.tab !== tab;
+    const order = [...document.querySelectorAll("#tabs [data-tab]")].map((b) => b.dataset.tab);
+    const dir = Math.sign(order.indexOf(tab) - order.indexOf(S.tab));
     S.tab = tab;
     document.body.dataset.tab = tab;
     $("page-title").textContent = TITLES[tab] || "";
@@ -518,8 +520,54 @@
       S.built[tab] = true;
     }
     if (changed) window.scrollTo(0, S.scroll[tab] || 0);
+    placePill(changed);
+    // The new page drifts in from the side of the tab you came from.
+    if (changed && !keepScroll) {
+      moveIn($(`v-${tab}`), [{ opacity: 0, transform: `translateX(${dir * 16}px)` }, { opacity: 1, transform: "none" }], 240);
+      moveIn($("page-title"), [{ opacity: 0 }, { opacity: 1 }], 200);
+    }
     if (S.focus) focusCard();
   }
+
+  // ---------- motion ----------
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** A short entrance (Web Animations; nothing with Reduce Motion on). */
+  function moveIn(el, frames, ms) {
+    if (!el || still() || !el.animate) return;
+    el.animate(frames, { duration: ms, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  }
+  /** Put the tab bar's pill behind the current tab's icon, sliding there
+      when `slide` (and the pill was already showing). */
+  function placePill(slide) {
+    const nav = $("tabs");
+    const pill = $("tab-pill");
+    const btn = nav?.querySelector('[aria-current="page"]');
+    const icon = btn?.querySelector("svg");
+    const label = btn?.querySelector("span");
+    if (!pill || !icon || !label || nav.hidden) return;
+    // From the button and its label, which don't move (the icon does, when
+    // pressed), so a measurement mid-press doesn't nudge the pill.
+    const n = nav.getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    const l = label.getBoundingClientRect();
+    if (!b.width) return;
+    const cs = getComputedStyle(icon);
+    const px = (k) => parseFloat(cs[k]) || 0;
+    const w = px("width") + px("paddingLeft") + px("paddingRight");
+    const h = px("height") + px("paddingTop") + px("paddingBottom");
+    const gap = parseFloat(getComputedStyle(btn).rowGap) || 0;
+    const to = `translate(${Math.round(b.left - n.left + (b.width - w) / 2)}px, ${Math.round(l.top - n.top - gap - h)}px)`;
+    const size = [`${w}px`, `${h}px`];
+    // Already there (or on its way): leave a slide in progress alone.
+    if (pill.style.transform === to && pill.style.width === size[0] && pill.style.height === size[1]) return;
+    nav.classList.toggle("pill-anim", slide && nav.classList.contains("pill-ready") && !still());
+    [pill.style.width, pill.style.height] = size;
+    pill.style.transform = to;
+    nav.classList.add("pill-ready");
+  }
+  // Rotating, a wider window or the fonts arriving move the tabs about.
+  if (window.ResizeObserver) new ResizeObserver(() => placePill(false)).observe($("tabs"));
+  else addEventListener("resize", () => placePill(false));
 
   // ---------- opened from a widget ----------
   // A widget's tap opens the app with hireling://open?tab=…&char=…, which the
@@ -1112,7 +1160,12 @@
   }
   function salesHtml(between = "") {
     const all = S.snap.sales;
-    if (!all) return `<section class="card"><h2>Your sales</h2><p class="faint">Update Hireling on your PC to see your sales here.</p></section>${between}`;
+    // Sales came in 1.0.5: an older Hireling's copy has none. Say which PC sent
+    // it, since another PC (already updated) may be sending too.
+    if (!all) {
+      const who = `${S.snap.appVersion ? `Hireling ${esc(S.snap.appVersion)}` : "An older Hireling"} on ${esc(S.snap.machineName || "your PC")}`;
+      return `<section class="card"><h2>Your sales</h2><p class="faint">This copy was made by ${who}, which doesn't send sales. Update Hireling on that PC (it offers the update when it opens) to see your sales here.</p></section>${between}`;
+    }
     if (!all.length) return `<section class="card"><h2>Your sales</h2><p class="faint">No sales in the last 90 days that Master Merchant knows of. With Master Merchant, your sales at guild traders show up here after your next session.</p></section>${between}`;
     const now = nowS();
     const sum = (xs, days) => {
@@ -1532,7 +1585,11 @@
       S.built.knows = S.built.items = false;
       renderChars($("v-chars"));
       // Keep the card in view: it moved to (or out of) the top.
-      return document.querySelector(`#v-chars .star[data-key="${CSS.escape(k)}"]`)?.closest(".ch")?.scrollIntoView({ block: "nearest" });
+      const star = document.querySelector(`#v-chars .star[data-key="${CSS.escape(k)}"]`);
+      if (st.has(k)) star?.classList.add("pop");
+      const card = star?.closest(".ch");
+      card?.scrollIntoView({ block: "nearest" });
+      return moveIn(card, [{ opacity: 0.4, transform: "scale(.98)" }, { opacity: 1, transform: "none" }], 260);
     }
     if (a === "item-kind" || a === "item-sub" || a === "item-clear") {
       const f = ui.items;
@@ -1654,6 +1711,34 @@
   }
   for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", unlockPage);
 
+  // Sheets: open at once (the CSS slides them in); close after they've slid
+  // out. Opening one that's still closing just keeps it open.
+  const closing = new Map();
+  function openSheet(d) {
+    if (closing.has(d)) {
+      clearTimeout(closing.get(d));
+      closing.delete(d);
+      d.classList.remove("closing");
+    }
+    lockPage();
+    if (d.open) return;
+    if (d.showModal) d.showModal();
+    else d.setAttribute("open", "");
+  }
+  function closeSheet(d) {
+    if (closing.has(d)) return;
+    const done = () => {
+      closing.delete(d);
+      d.classList.remove("closing");
+      if (d.close) d.close();
+      else d.removeAttribute("open");
+      unlockPage();
+    };
+    if (still() || !d.hasAttribute("open")) return done();
+    d.classList.add("closing");
+    closing.set(d, setTimeout(done, d.classList.contains("find") ? 160 : 200));
+  }
+
   // ---------- search across every page ----------
   // One box for characters, guilds, items, motifs/recipes/plans and sales: a
   // few of each, and a tap goes to it (or to the page with the search filled
@@ -1687,16 +1772,10 @@
     if (!S.snap) return;
     $("fq").value = "";
     $("fres").innerHTML = findHtml("");
-    lockPage();
-    if (find.showModal) find.showModal();
-    else find.setAttribute("open", "");
+    openSheet(find);
     $("fq").focus();
   }
-  const closeFind = () => {
-    if (find.close) find.close();
-    else find.removeAttribute("open");
-    unlockPage();
-  };
+  const closeFind = () => closeSheet(find);
   /** Goes to a page (from its top, rebuilt when `rebuild`), and to a card on
       it (marked a moment) or, with `mark` false, just to that part of it. */
   function goTo(tab, card, rebuild, mark = true) {
@@ -1843,15 +1922,9 @@
     disarmForget();
     drawNotify();
     loadNotify().then(drawNotify);
-    lockPage();
-    if (about.showModal) about.showModal();
-    else about.setAttribute("open", "");
+    openSheet(about);
   });
-  const closeAbout = () => {
-    if (about.close) about.close();
-    else about.removeAttribute("open");
-    unlockPage();
-  };
+  const closeAbout = () => closeSheet(about);
   $("about-close").addEventListener("click", closeAbout);
   about.addEventListener("click", (ev) => {
     if (ev.target === about) closeAbout();
