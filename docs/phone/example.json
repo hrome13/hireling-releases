@@ -59,7 +59,20 @@
           "met": true
         },
         "dataUntil": 1796418000,
-        "account": "@Brindlewick"
+        "account": "@Brindlewick",
+        "about": {
+          "motd": "Sell 50k a week. Good luck, traders!",
+          "trader": "Mournhold, Craglorn Outlaws",
+          "members": 500,
+          "rank": "Officer"
+        },
+        "suggested": {
+          "goal": 50000,
+          "payInstead": null,
+          "none": false,
+          "quote": "Sell 50k a week.",
+          "from": "message of the day"
+        }
       },
       {
         "guild": "Moonlit Market",
@@ -156,7 +169,20 @@
           "met": null
         },
         "dataUntil": 1796418000,
-        "account": "@Brindlewick"
+        "account": "@Brindlewick",
+        "about": {
+          "motd": "Welcome to Lantern Row!\nWeekly dues: 40k sales or 4k donation to the guild bank.\nRaffle tickets 1k each, drawn Monday.",
+          "trader": "Vivec City, Foreign Quarter",
+          "members": 487,
+          "rank": "Merchant"
+        },
+        "suggested": {
+          "goal": 40000,
+          "payInstead": 4000,
+          "none": false,
+          "quote": "Weekly dues: 40k sales or 4k donation to the guild bank.",
+          "from": "message of the day"
+        }
       }
     ],
     "accounts": [
@@ -654,6 +680,7 @@
       "total": 2,
       "kind": "consumables",
       "sub": "recipes",
+      "price": 120,
       "locations": [
         {
           "label": "Bank (@Brindlewick)",
@@ -671,6 +698,14 @@
       "total": 40,
       "kind": "consumables",
       "sub": "potions",
+      "facts": {
+        "level": 50,
+        "cp": 150,
+        "onUse": "Use",
+        "onUseText": "Restore 5418 Magicka. Increase Spell Damage by 20% for 47.6 seconds. Increase Spell Critical by 1314 for 47.6 seconds.",
+        "flavor": "A clear, sharp draught that tastes of iron and starlight."
+      },
+      "price": 450,
       "locations": [
         {
           "label": "Brindle Ashcoat",
@@ -694,6 +729,7 @@
       "total": 28,
       "kind": "materials",
       "sub": "clothing",
+      "price": 15000,
       "locations": [
         {
           "label": "Craft bag (@Brindlewick)",
@@ -717,6 +753,7 @@
       "total": 3,
       "kind": "materials",
       "sub": "provisioning",
+      "price": 9200,
       "locations": [
         {
           "label": "Brindle Ashcoat",
@@ -733,12 +770,45 @@
       ]
     },
     {
-      "name": "Sash of the Night Mother",
+      "name": "Helm of the Night Mother",
       "itemId": 120001,
       "link": "|H0:item:120001:5:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h|h",
       "quality": 5,
       "total": 1,
       "kind": "armor",
+      "sub": "heavy",
+      "facts": {
+        "equipName": "Head",
+        "level": 50,
+        "cp": 160,
+        "armorRating": 2464,
+        "traitName": "Divines",
+        "traitText": "Increases Mundus Stone effects by 9.1%.",
+        "enchant": "Maximum Magicka Enchantment",
+        "enchantText": "Adds 868 Maximum Magicka.",
+        "setName": "Night Mother's Gaze",
+        "setPieces": 5,
+        "setBonuses": [
+          {
+            "pieces": 2,
+            "text": "(2 items) Adds 657 Weapon and Spell Critical"
+          },
+          {
+            "pieces": 3,
+            "text": "(3 items) Adds 1096 Maximum Stamina"
+          },
+          {
+            "pieces": 4,
+            "text": "(4 items) Adds 657 Weapon and Spell Critical"
+          },
+          {
+            "pieces": 5,
+            "text": "(5 items) When you deal Critical Damage, you reduce your target's Physical Resistance by 2395 for 6 seconds."
+          }
+        ],
+        "style": "Dark Brotherhood",
+        "crafted": true
+      },
       "locations": [
         {
           "label": "House storage chest 2",
@@ -756,6 +826,7 @@
       "total": 1240,
       "kind": "materials",
       "sub": "blacksmithing",
+      "price": 8,
       "locations": [
         {
           "label": "Craft bag (@Brindlewick)",
@@ -773,6 +844,7 @@
       "total": 9,
       "kind": "materials",
       "sub": "woodworking",
+      "price": 1600,
       "locations": [
         {
           "label": "Craft bag (@Brindlewick)",
@@ -790,6 +862,7 @@
       "total": 2,
       "kind": "materials",
       "sub": "blacksmithing",
+      "price": 3100,
       "locations": [
         {
           "label": "Seluna Vey",
@@ -806,6 +879,27 @@
       "quality": 5,
       "total": 1,
       "kind": "jewelry",
+      "sub": "necklaces",
+      "facts": {
+        "equipName": "Neck",
+        "level": 50,
+        "cp": 160,
+        "traitName": "Arcane",
+        "traitText": "Increases Maximum Magicka by 870.",
+        "setName": "Gilded Wolf",
+        "setPieces": 1,
+        "setBonuses": [
+          {
+            "pieces": 1,
+            "text": "While you are in combat, your Light Attacks restore 300 Magicka. This effect can occur once every 2 seconds."
+          }
+        ],
+        "flavor": "Worn by the first pack-leader of the Rift, or so the seller swore."
+      },
+      "also": [
+        "mythics"
+      ],
+      "price": 24000,
       "locations": [
         {
           "label": "Seluna Vey (worn)",
@@ -822,6 +916,7 @@
       "quality": 2,
       "total": 1,
       "kind": "armor",
+      "sub": "light",
       "locations": [
         {
           "label": "Bastian Hallix (companion)",
@@ -854,6 +949,7 @@
       "quality": 0,
       "total": 1,
       "kind": "misc",
+      "sub": "other",
       "locations": [
         {
           "label": "Torvald Fernhelm",
@@ -1417,7 +1513,256 @@
     }
   ],
   "pcs": [
-    { "name": "Gaming PC", "os": "windows", "lastSeenMs": 1796428800000, "thisOne": true },
-    { "name": "Laptop", "os": "macos", "lastSeenMs": 1796335200000, "thisOne": false }
-  ]
+    {
+      "name": "Gaming PC",
+      "os": "windows",
+      "lastSeenMs": 1796428800000,
+      "thisOne": true
+    },
+    {
+      "name": "Laptop",
+      "os": "macos",
+      "lastSeenMs": 1796335200000,
+      "thisOne": false
+    }
+  ],
+  "collections": [
+    {
+      "account": "@Brindle",
+      "world": "NA Megaserver",
+      "savedAt": 1796428800,
+      "sets": [
+        {
+          "id": 605,
+          "name": "Silver Rose Vigil",
+          "group": "Dungeons",
+          "category": "Base Game",
+          "got": 7,
+          "total": 22,
+          "missing": [
+            "Pauldrons of the Silver Rose",
+            "Silver Rose Greaves",
+            "Silver Rose Sabatons",
+            "Silver Rose Necklace",
+            "Silver Rose Dagger",
+            "Silver Rose Axe",
+            "Silver Rose Mace",
+            "Silver Rose Battle Axe",
+            "Silver Rose Maul",
+            "Silver Rose Greatsword",
+            "Silver Rose Bow",
+            "Silver Rose Inferno Staff",
+            "Silver Rose Ice Staff",
+            "Silver Rose Lightning Staff",
+            "Silver Rose Restoration Staff"
+          ]
+        },
+        {
+          "id": 19,
+          "name": "Vestments of the Warlock",
+          "group": "Overland",
+          "category": "Glenumbra",
+          "got": 22,
+          "total": 22
+        },
+        {
+          "id": 372,
+          "name": "Mother's Sorrow",
+          "group": "Overland",
+          "category": "Deshaan",
+          "got": 0,
+          "total": 22
+        },
+        {
+          "id": 234,
+          "name": "Ozezan the Inferno",
+          "group": "Dungeons",
+          "category": "Scalebreaker",
+          "got": 1,
+          "total": 2,
+          "missing": [
+            "Ozezan the Inferno's Shoulders"
+          ]
+        }
+      ],
+      "collectibles": [
+        {
+          "name": "Mounts",
+          "got": 31,
+          "total": 180,
+          "have": [
+            "Senche-Panther",
+            "Dwarven Horse",
+            "Bristlegut Pig"
+          ],
+          "missing": [
+            "Ja'zennji Siir Senche",
+            "Frostbane Wolf",
+            "Dragon Steed"
+          ]
+        },
+        {
+          "name": "Pets",
+          "got": 44,
+          "total": 44,
+          "have": [
+            "Nixad",
+            "Echatere Calf"
+          ]
+        },
+        {
+          "name": "Mementos",
+          "got": 0,
+          "total": 120,
+          "missing": [
+            "Almalexia's Lantern",
+            "Jester's Scintillator"
+          ]
+        }
+      ],
+      "dyes": {
+        "got": 152,
+        "total": 600,
+        "all": [
+          {
+            "name": "Bone",
+            "rgb": "e3d9c2",
+            "known": true,
+            "hue": "Grey"
+          },
+          {
+            "name": "Mossy Green",
+            "rgb": "4f7a3a",
+            "hue": "Green",
+            "from": "Fungal Grotto Conqueror"
+          },
+          {
+            "name": "Ember Red",
+            "rgb": "a8322a",
+            "known": true,
+            "hue": "Red",
+            "from": "Master Crafter"
+          }
+        ]
+      },
+      "achievements": {
+        "earned": 21740,
+        "total": 60000,
+        "categories": [
+          {
+            "name": "Dungeons",
+            "earned": 5000,
+            "total": 12000,
+            "subs": [
+              {
+                "name": "General",
+                "list": [
+                  {
+                    "name": "Dungeon Delver",
+                    "text": "Complete every base-game dungeon.",
+                    "points": 50,
+                    "done": true
+                  }
+                ]
+              },
+              {
+                "name": "Fungal Grotto I",
+                "earned": 40,
+                "total": 90,
+                "list": [
+                  {
+                    "name": "Fungal Grotto Vanquisher",
+                    "text": "Defeat the final boss.",
+                    "points": 10,
+                    "done": true
+                  },
+                  {
+                    "name": "Fungal Grotto Conqueror",
+                    "text": "Complete it on veteran.",
+                    "points": 10,
+                    "rewards": {
+                      "dye": "Mossy Green"
+                    }
+                  },
+                  {
+                    "name": "Spore Savant",
+                    "text": "Defeat 20 Sporemind enemies.",
+                    "points": 20,
+                    "progress": [
+                      12,
+                      20
+                    ],
+                    "rewards": {
+                      "collectible": "Frostbane Wolf"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Craft",
+            "earned": 1200,
+            "total": 1200,
+            "subs": [
+              {
+                "name": "General",
+                "list": [
+                  {
+                    "name": "Master Crafter",
+                    "text": "Reach rank 50 in every craft.",
+                    "points": 50,
+                    "done": true,
+                    "rewards": {
+                      "title": "Master Crafter"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "texts": {
+    "key": "example",
+    "data": {
+      "collectibles": {
+        "Mounts": {
+          "Frostbane Wolf": [
+            "A great white wolf of the northern wastes.",
+            "Earned in Fungal Grotto I.",
+            "mounticon_wolf_snow"
+          ],
+          "Senche-Panther": [
+            "A sleek senche, as fast as it looks.",
+            "",
+            "mounticon_senche_panther"
+          ]
+        }
+      },
+      "achievements": {
+        "Spore Savant": "achievement_fungalgrotto"
+      },
+      "sets": {
+        "605": [
+          {
+            "pieces": 2,
+            "text": "(2 items) Adds 1206 Maximum Health"
+          },
+          {
+            "pieces": 5,
+            "text": "(5 items) When you heal an ally, you also heal yourself for 30% of the amount."
+          }
+        ],
+        "372": [
+          {
+            "pieces": 5,
+            "text": "(5 items) Adds 1528 Spell Critical"
+          }
+        ]
+      }
+    }
+  }
 }
