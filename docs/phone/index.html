@@ -33,7 +33,7 @@
       <button class="icon-btn" id="find-open" type="button" aria-label="Search" title="Search" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
-      <button class="icon-btn" id="more" type="button" aria-label="This phone" title="This phone">
+      <button class="icon-btn" id="more" type="button" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>
       </button>
     </div>
@@ -101,21 +101,26 @@
 
   <dialog id="about" aria-labelledby="about-title">
     <div class="sheet">
-      <h2 id="about-title">This phone</h2>
-      <p>Your data is encrypted on your PC with a key only this phone has.</p>
-      <p class="faint" id="about-copy"></p>
+      <h2 id="about-title">Settings</h2>
+      <div id="about-status" class="pair-status"></div>
       <div id="pcs" class="pcs"></div>
-      <button class="btn wide" type="button" id="send-now">Ask your PC for a fresh copy</button>
-      <p class="faint small">Hireling on your PC sends one within a few minutes, while it's open.</p>
-      <p class="faint web-only">Add this page to your home screen to open it like an app: on iPhone, Share → Add to Home Screen; on Android, ⋮ → Add to Home screen.</p>
-      <details class="small-print web-only">
+      <div class="paired-only">
+        <button class="btn wide" type="button" id="send-now">Ask your PC for a fresh copy</button>
+        <p class="faint small">Hireling on your PC sends one within a few minutes, while it's open.</p>
+      </div>
+      <p class="faint small web-only">Add this page to your home screen to open it like an app: on iPhone, Share → Add to Home Screen; on Android, ⋮ → Add to Home screen.</p>
+      <details class="small-print web-only paired-only">
         <summary>Opened from the home screen and it asks to pair again?</summary>
         <p class="faint">Some phones keep a home-screen app's storage apart from the browser's. Copy this phone's link here in the browser, then paste it into the home-screen app.</p>
         <button class="btn" type="button" id="copy-link">Copy this phone's link</button>
       </details>
       <div id="notify" class="notify" hidden></div>
-      <div class="sheet-actions">
-        <button class="btn danger" type="button" id="forget">Forget this phone</button>
+      <div class="pair-acts paired-only">
+        <h3>Pairing</h3>
+        <button class="act-row app-only" type="button" id="pair-other">Pair with a different PC</button>
+        <button class="act-row danger" type="button" id="forget">Unpair this phone</button>
+      </div>
+      <div class="sheet-actions end">
         <button class="btn primary" type="button" id="about-close">Done</button>
       </div>
     </div>

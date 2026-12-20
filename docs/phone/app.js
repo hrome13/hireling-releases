@@ -413,6 +413,12 @@
           if (APP) native("plugin:hireling|refresh").catch(() => {});
         }
         S.state = "ok";
+        // Just paired: say so, once its first copy is in.
+        if (S.justPaired) {
+          S.justPaired = false;
+          toast(`Paired with ${snap.machineName || "your PC"}`);
+          haptic("success");
+        }
       } catch (e) {
         if (seq !== S.seq) return;
         S.state = e instanceof CopyError ? e.kind : "offline";
@@ -475,7 +481,7 @@
     if (S.state === "example") return toast("This is an example: nothing is sent.");
     const p = S.pairing;
     const relay = relayBase();
-    if (!p || !relay) return toast("Pair this phone first.");
+    if (!p || !relay) return toast("Pair with your PC first.");
     const id = item?.id || newId();
     const entry = { id, action, label, at: Date.now(), state: "sending" };
     setPending([...pending().filter((x) => x.id !== id), entry]);
@@ -549,16 +555,17 @@
   // ---------- page frame ----------
   const MESSAGES = {
     unpaired: () => ({
-      title: "Pair this phone",
-      body: `<p>Open Hireling on your PC → <b>Phone</b>, and scan the QR code.</p><p class="faint">Your guild dues, what your characters know, where your items are and your characters then show here, updated after each game session.</p>`,
+      title: "Pair with your PC",
+      body: `<p class="faint">Your characters, guild dues, sales and items from Hireling, updated after each game session.</p>
+        <ol class="steps"><li><span>On your PC, open Hireling and go to <b>Phone</b>.</span></li><li><span>${APP ? "Scan the QR code it shows." : "Scan the QR code it shows with this phone's camera."}</span></li></ol>`,
       scan: APP,
       paste: true,
       example: true,
     }),
     off: () => ({ title: "Not switched on yet", body: `<p>The phone service isn't switched on yet.</p><p class="faint">Hireling's relay for the phone page hasn't been set up. This page will work once it is; your pairing is kept.</p>` }),
     loading: () => ({ title: "", body: `<p class="faint">Fetching your copy…</p>` }),
-    missing: () => ({ title: "Nothing here yet", body: `<p>Nothing sent yet — play a session or press <b>Send now</b> in Hireling.</p><p class="faint">If you stopped sending to this phone in Hireling, pair it again there.</p>`, retry: true }),
-    badKey: () => ({ title: "Pair again", body: `<p>This link's key doesn't match; scan the QR code again.</p><p class="faint">Hireling → Phone shows the current code. Pairing a new phone there makes a new key.</p>`, scan: APP, paste: true }),
+    missing: () => ({ title: "Paired, nothing sent yet", body: `<p>Your PC hasn't sent anything here yet. Play a session, or press <b>Send now</b> in Hireling → Phone.</p><p class="faint">If you stopped sending to this phone in Hireling, pair it again: scan the code Hireling → Phone shows now.</p>`, retry: true, scan: APP, again: true, paste: true }),
+    badKey: () => ({ title: "Pair again", body: `<p>This link's key doesn't match; scan the QR code again.</p><p class="faint">Hireling → Phone shows the current code. Pairing a new phone there makes a new key.</p>`, scan: APP, again: true, paste: true }),
     notCopy: () => ({ title: "Can't read this copy", body: `<p>What the phone service sent isn't a Hireling copy this page can read. Send it again from Hireling, or scan the QR code again.</p>`, retry: true, paste: true }),
     newer: () =>
       APP
@@ -575,10 +582,18 @@
       ${m.body}
       ${m.retry ? `<button class="btn primary" type="button" data-act="retry">Try again</button>` : ""}
       ${m.reload ? `<button class="btn primary" type="button" data-act="reload">Reload</button>` : ""}
-      ${m.scan ? `<button class="btn primary" type="button" data-act="scan">Scan the QR code</button><p class="faint small" id="scan-msg" role="status"></p>` : ""}
+      ${m.scan ? `<button class="btn${m.retry ? "" : " primary"} msg-main" type="button" data-act="scan">${m.again ? "Scan the QR code again" : "Scan the QR code"}</button><p class="faint small" id="scan-msg" role="status"></p>` : ""}
       ${m.example ? `<p class="example-row"><button class="link" type="button" data-act="example">See an example first</button></p>` : ""}
-      ${m.paste ? `<div class="paste"><label for="paste-link" class="faint">Or paste the link from Hireling</label><div class="paste-row"><input id="paste-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#…"><button class="btn" type="button" data-act="paste">Use it</button></div><p class="faint small" id="paste-msg"></p></div>` : ""}
+      ${m.paste ? pasteHtml(m.scan) : ""}
     </div>`;
+  }
+  // Pasting the link: the only way on the website; in the app it's the
+  // fallback for when the camera can't be used, so it's folded away.
+  function pasteHtml(folded) {
+    const row = `<div class="paste-row"><input id="paste-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#…"${folded ? ` aria-label="The link from Hireling"` : ""}><button class="btn" type="button" data-act="paste">Use it</button></div><p class="faint small" id="paste-msg"></p>`;
+    return folded
+      ? `<details class="paste small-print"><summary>Paste a link instead</summary><p class="faint small">Hireling → Phone → Copy link, sent to this phone.</p>${row}</details>`
+      : `<div class="paste"><label for="paste-link" class="faint">Or paste the link from Hireling</label>${row}</div>`;
   }
 
   function bannerText() {
@@ -612,7 +627,7 @@
     if (b) {
       banner.className = `banner ${b[0]}`;
       banner.textContent = b[1];
-      if (S.state === "example") banner.insertAdjacentHTML("beforeend", ` <button class="link" type="button" data-act="example-end">Pair this phone</button>`);
+      if (S.state === "example") banner.insertAdjacentHTML("beforeend", ` <button class="link" type="button" data-act="example-end">Pair with your PC</button>`);
     }
     $("tabs").hidden = !showData;
     $("find-open").hidden = !showData;
@@ -729,8 +744,16 @@
   // ---------- very large text ----------
   // On iPhone the text follows the size chosen in Settings (style.css). When
   // that's well up, side-by-side things stack (html.big-type).
+  // This font runs wide, so on iPhone it's set a touch under the phone's own
+  // size (16 for the usual 17), and follows it from there.
+  const IOS_TYPE = !!window.CSS?.supports?.("font", "-apple-system-body") && CSS.supports("-webkit-touch-callout", "none");
+  const TYPE_SCALE = 16 / 17;
   function syncType() {
-    document.documentElement.classList.toggle("big-type", parseFloat(getComputedStyle(document.documentElement).fontSize) >= 22);
+    const root = document.documentElement;
+    if (IOS_TYPE) root.style.fontSize = "";
+    const size = parseFloat(getComputedStyle(root).fontSize);
+    if (IOS_TYPE && size) root.style.fontSize = `${(size * TYPE_SCALE).toFixed(2)}px`;
+    root.classList.toggle("big-type", size >= 22);
   }
   syncType();
   addEventListener("resize", syncType);
@@ -858,22 +881,45 @@
   // message of the day and so on): shown with the words it came from, and
   // only ever filled into the form, for you to check and save.
   const duesAsk = (s) => [s.goal ? `${gp(s.goal)} gold in sales` : "", s.payInstead ? `${s.goal ? "or pay" : "pay"} ${gp(s.payInstead)}` : ""].filter(Boolean).join(", ") + " a week";
-  function duesSaysHtml(g, i) {
+  // It's a short note (the words it came from cut to two lines; the whole
+  // text is a tap away), and Dismiss puts it away until the guild says
+  // something else.
+  const SAYS_HIDDEN = "hireling.phone.duesSaysHidden";
+  const saysSig = (s) => (s.none ? "none" : `${s.goal || 0}:${s.payInstead || 0}`);
+  const saysHidden = (g) => !!g.suggested && (store.get(SAYS_HIDDEN) || {})[duesKey(g)] === saysSig(g.suggested);
+  /** What the guild's text asks for, when that isn't what's set (or null). */
+  function duesSuggestion(g) {
     const s = g.suggested;
     const rule = g.rule;
-    if (!s) return "";
-    if (s.none) return rule ? "" : `<p class="faint note">The guild's ${esc(s.from)} says there are no dues: <q>${esc(s.quote)}</q></p>`;
-    if (rule && (rule.goal || 0) === s.goal && (rule.payInstead || 0) === (s.payInstead || 0)) return "";
-    return `<div class="says"><p><span class="faint">The guild's ${esc(s.from)} says</span> <q>${esc(s.quote)}</q></p>
-      <p>That reads as <b>${duesAsk(s)}</b>${rule ? ` <span class="faint">(not the goal you set)</span>` : ""}.</p>
-      <button class="btn small" type="button" data-act="du-use" data-i="${i}">Use this</button></div>`;
+    if (!s || (s.none && rule)) return null;
+    if (!s.none && rule && (rule.goal || 0) === s.goal && (rule.payInstead || 0) === (s.payInstead || 0)) return null;
+    return s;
   }
-  function duesAboutHtml(g) {
+  function duesSaysHtml(g, i) {
+    const s = duesSuggestion(g);
+    if (!s || saysHidden(g)) return "";
+    const hide = `<button class="link" type="button" data-act="du-says-hide" data-i="${i}">Dismiss</button>`;
+    const quote = `<p class="faint small says-q"><q>${esc(s.quote)}</q></p>`;
+    if (s.none) return `<div class="says"><p>The guild's ${esc(s.from)} says there are <b>no dues</b>.</p>${quote}<div class="says-btns">${hide}</div></div>`;
+    return `<div class="says"><p>The guild's ${esc(s.from)} reads as <b>${duesAsk(s)}</b>${g.rule ? ` <span class="faint">(not the goal you set)</span>` : ""}.</p>${quote}
+      <div class="says-btns"><button class="btn small" type="button" data-act="du-use" data-i="${i}">Use this</button>${hide}</div></div>`;
+  }
+  const guildTexts = (a) => [["Message of the day", a.motd], ["Description", a.description], ["Guild finder message", a.recruitment]].filter(([, t]) => t);
+  function duesAboutHtml(g, i) {
     const a = g.about;
     if (!a) return "";
     const facts = [a.trader ? `Trader: ${esc(a.trader)}` : "", a.members ? `${a.members.toLocaleString()} members` : "", a.rank ? `you're ${esc(a.rank)}` : ""].filter(Boolean).join(" · ");
-    const texts = [["Message of the day", a.motd], ["Description", a.description], ["Guild finder message", a.recruitment]].filter(([, t]) => t);
-    return (facts ? `<p class="faint small about-g">${facts}</p>` : "") + (texts.length ? `<details class="g-says"><summary class="faint small">What the guild says</summary>${texts.map(([l, t]) => `<p class="faint small g-lbl">${l}</p><p class="g-text">${esc(t)}</p>`).join("")}</details>` : "");
+    return (facts ? `<p class="faint small about-g">${facts}</p>` : "") + (guildTexts(a).length ? `<button class="g-says faint small" type="button" data-act="g-says" data-i="${i}">What the guild says</button>` : "");
+  }
+  // The guild's own words, in a sheet: they can run long.
+  function openGuildSays(i) {
+    const g = S.snap?.dues?.guilds?.[i];
+    if (!g?.about) return;
+    const s = duesSuggestion(g);
+    const reads = s && !s.none ? `<div class="tip-part"><h3>Its dues</h3><p>That reads as <b>${duesAsk(s)}</b>.</p><button class="btn small" type="button" data-act="du-use" data-i="${i}">Use this</button></div>` : "";
+    $("info-body").innerHTML = `<div class="tip"><div><h2 id="info-title">${esc(g.guild)}</h2><p class="faint small">What the guild says</p></div>
+      ${guildTexts(g.about).map(([l, t]) => `<div class="tip-part"><h3>${l}</h3><p class="g-text">${esc(t)}</p></div>`).join("")}${reads}</div>${infoDone}`;
+    openSheet($("info"));
   }
 
   function guildCardHtml(g, d) {
@@ -887,7 +933,7 @@
     const progress = rule
       ? `<div class="bar"><div class="fill ${g.met ? "met" : g.status === "atRisk" ? "risk" : ""}" data-w="${pct}"></div></div>
          <p class="line">${goal ? `<b>${gp(g.counted)}</b> of ${gp(goal)} gold${parts}` : ""}${alt ? `${goal ? " · or " : ""}pay ${gp(alt)} <span class="faint">(${gp(g.paid)} paid)</span>` : ""}${g.met ? ` <span class="c-ok">✓ done for this week</span>` : goal && g.remaining ? `<span class="faint"> · </span><b>${gp(g.remaining)}</b> <span class="faint">to go</span>` : ""}</p>`
-      : g.suggested && !g.suggested.none
+      : g.suggested && !g.suggested.none && !saysHidden(g)
         ? ""
         : `<p class="faint line">No weekly goal set for this guild. Set one to see your progress here.</p>`;
     const stale = !g.dataUntil || g.dataUntil < d.weekStart;
@@ -895,7 +941,7 @@
     const lwSub = lw ? (lw.met === true ? "met" : lw.met === false ? "not met" : `week of ${esc(fmtDay(lw.start))}`) : "";
     return `<section class="card" data-guild="${esc(g.guildId ?? "")}">
       <div class="card-head"><span class="dot ${cls}"></span><h2>${esc(g.guild)}</h2><span class="status c-${cls}">${label}</span></div>
-      ${duesAboutHtml(g)}
+      ${duesAboutHtml(g, d.guilds.indexOf(g))}
       ${progress}
       ${duesSaysHtml(g, d.guilds.indexOf(g))}
       <div class="stats">
@@ -2307,6 +2353,7 @@
 
   async function pairWith(p) {
     savePairing(p);
+    S.justPaired = true;
     endExample();
     S.snap = null;
     S.built = {};
@@ -2336,9 +2383,11 @@
   }
   async function scanCode() {
     if (!APP || scanning) return;
+    // Under the Scan button when it's on the page; from Settings, a toast.
     const say = (t) => {
       const el = $("scan-msg");
       if (el) el.textContent = t;
+      else if (t) toast(t);
     };
     say("");
     let camera;
@@ -2441,8 +2490,8 @@
       <div class="row-btns"><button class="btn primary" type="button" data-act="notify-on">Turn on notifications</button><button class="btn quiet" type="button" data-act="notify-later">Not now</button></div></section>`;
   }
   const WANTS = [
-    ["dues", "Dues reminder", "Before the week ends, if a guild is short (the hours before are set per guild in Hireling)"],
-    ["timers", "Timers done", "Riding lessons for every character; research for the one your Timers widget shows (at first, your first starred character, or whoever researches most)"],
+    ["dues", "Dues reminder", "Before the week ends, if a guild is short"],
+    ["timers", "Timers done", "Riding lessons for everyone; research for the character on your Timers widget"],
     ["sales", "Sales after a session", "What sold, when Hireling sends the copy"],
   ];
   function drawNotify() {
@@ -2506,7 +2555,11 @@
     if (a === "coll-open") return getSelection()?.toString() ? undefined : openColl(t.dataset.k, t.dataset.ix);
     if (a === "coll-back") return closeColl();
     if (a === "coll-info") return getSelection()?.toString() ? undefined : openInfo(t.dataset.k, t);
-    if (a === "info-close") return closeSheet($("info"));
+    if (a === "info-close" || a === "unpair-no") return closeSheet($("info"));
+    if (a === "unpair-yes") {
+      closeSheet($("info"));
+      return unpair();
+    }
     if (a === "link-keep" || a === "link-use") {
       const p = S.linkWaiting;
       S.linkWaiting = null;
@@ -2576,7 +2629,14 @@
       redrawGuild(Number(t.dataset.i));
       return document.querySelector(`#v-dues form[data-i="${t.dataset.i}"] input`)?.focus();
     }
+    if (a === "g-says") return openGuildSays(Number(t.dataset.i));
+    if (a === "du-says-hide") {
+      const g = S.snap.dues.guilds[Number(t.dataset.i)];
+      store.set(SAYS_HIDDEN, { ...(store.get(SAYS_HIDDEN) || {}), [duesKey(g)]: saysSig(g.suggested) });
+      return redrawGuild(Number(t.dataset.i));
+    }
     if (a === "du-use") {
+      if ($("info").open) closeSheet($("info"));
       const g = S.snap.dues.guilds[Number(t.dataset.i)];
       const k = duesKey(g);
       ui.duesPrefill[k] = g.suggested;
@@ -2864,6 +2924,9 @@
   // Pull a sheet down to close it: it follows your finger from its top, and
   // past a third of the way (or with a flick) it goes; short of that it
   // settles back. Not the search page, which fills the screen.
+  // How far a finger has to go before a drag counts as one (sheets, pull to
+  // refresh, swipe back): enough that a tap or a wobble never starts one.
+  const SLOP = 14;
   for (const d of document.querySelectorAll("dialog:not(.find)")) {
     let drag = null;
     const sheet = () => d.querySelector(".sheet");
@@ -2886,19 +2949,21 @@
       const dx = t.clientX - drag.x;
       const dy = t.clientY - drag.y;
       if (!drag.on) {
-        // Down, and more down than sideways: it's a pull. Anything else isn't.
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (dy <= 0 || Math.abs(dx) > dy || d.scrollTop > 0) return void (drag = null);
+        // Clearly down, and well more down than sideways: it's a pull.
+        // Anything else isn't, and a finger that only wobbles moves nothing.
+        if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+        if (dy <= 0 || Math.abs(dx) * 1.5 > dy || d.scrollTop > 0) return void (drag = null);
         drag.on = true;
       }
-      drag.dy = Math.max(0, dy);
+      // From where the pull began, so the sheet doesn't jump to the finger.
+      drag.dy = Math.max(0, dy - SLOP);
       drag.el.style.transform = `translateY(${drag.dy.toFixed(1)}px)`;
     }, { passive: true });
     const end = (ev) => {
       const g = drag;
       drag = null;
       if (!g || !g.on) return;
-      const fast = g.dy > 40 && g.dy / Math.max(1, ev.timeStamp - g.at) > 0.6;
+      const fast = g.dy > 70 && g.dy / Math.max(1, ev.timeStamp - g.at) > 0.6;
       if (ev.type === "touchend" && (fast || g.dy > g.el.offsetHeight / 3)) {
         closeSheet(d);
         // The slide-out starts from where the finger left it; clear it once shut.
@@ -3009,7 +3074,7 @@
   // you pull, and the arrow comes out from under the top bar into the gap it
   // leaves, turning as you go. Past PULL_AT letting go keeps the gap open,
   // the arrow spinning, until the copy is in; then the page slides back.
-  const PULL_AT = 64; // how far the page has moved (not the finger)
+  const PULL_AT = 68; // how far the page has moved (not the finger)
   const PULL_REST = 56; // where it waits while the copy comes in
   const PULL_HOLD = 600; // and for at least this long (ms)
   const damp = (d) => (0.9 * d) / (1 + d / 260);
@@ -3052,7 +3117,7 @@
   document.addEventListener("touchstart", (ev) => {
     const t = ev.touches[0];
     // On a sideways row, wait to see which way the finger goes first.
-    pull = ev.touches.length === 1 && canPull() ? { x: t.clientX, y: t.clientY, armed: false, sure: !sideways(ev.target) } : null;
+    pull = ev.touches.length === 1 && canPull() ? { x: t.clientX, y: t.clientY, armed: false, on: false, sure: !sideways(ev.target) } : null;
   }, { passive: true });
   // Not passive: while pulling, the page's own bounce mustn't move it too.
   document.addEventListener("touchmove", (ev) => {
@@ -3062,8 +3127,8 @@
       return pullBack();
     }
     const d = ev.touches[0].clientY - pull.y;
+    const dx = Math.abs(ev.touches[0].clientX - pull.x);
     if (!pull.sure) {
-      const dx = Math.abs(ev.touches[0].clientX - pull.x);
       if (dx < 8 && Math.abs(d) < 8) return; // not sure yet: leave it to the row
       if (dx >= Math.abs(d)) return void (pull = null); // sideways: the row scrolls
       pull.sure = true; // up or down: on as usual, before the page starts scrolling
@@ -3073,7 +3138,13 @@
       return; // scrolling up the page as usual
     }
     if (ev.cancelable) ev.preventDefault();
-    const px = damp(d);
+    // The page stays put until the finger has clearly gone down, and more
+    // down than across; then it follows from there, not with a jump.
+    if (!pull.on) {
+      if (d < SLOP || dx > d) return;
+      pull.on = true;
+    }
+    const px = damp(Math.max(0, d - SLOP));
     const armed = px >= PULL_AT;
     if (armed && !pull.armed) haptic("light");
     pull.armed = armed;
@@ -3156,7 +3227,7 @@
   document.addEventListener("touchstart", (ev) => {
     const t = ev.touches[0];
     const page = S.tab === "chars" && ui.char ? ["v-chars", closeChar] : S.tab === "knows" && ui.knows.mode === "coll" && ui.collOpen ? ["v-knows", closeColl] : null;
-    edge = ev.touches.length === 1 && page && t.clientX < 24 && !document.querySelector("dialog[open]") ? { x: t.clientX, y: t.clientY, at: ev.timeStamp, on: false, dx: 0, view: page[0], back: page[1] } : null;
+    edge = ev.touches.length === 1 && page && t.clientX < 20 && !document.querySelector("dialog[open]") ? { x: t.clientX, y: t.clientY, at: ev.timeStamp, on: false, dx: 0, view: page[0], back: page[1] } : null;
   }, { passive: true });
   document.addEventListener("touchmove", (ev) => {
     if (!edge) return;
@@ -3165,7 +3236,7 @@
     const dy = t.clientY - edge.y;
     if (!edge.on) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > dx) return void (edge = null); // scrolling
-      if (dx < 8) return;
+      if (dx < SLOP) return;
       edge.on = true;
       if (pull) {
         pull = null;
@@ -3173,7 +3244,7 @@
       }
     }
     if (ev.cancelable) ev.preventDefault();
-    edge.dx = Math.max(0, dx);
+    edge.dx = Math.max(0, dx - SLOP); // from where the swipe began, no jump
     const v = $(edge.view);
     v.style.transition = "none";
     v.style.transform = `translateX(${edge.dx.toFixed(1)}px)`;
@@ -3184,7 +3255,7 @@
     edge = null;
     const v = $(view);
     const w = innerWidth;
-    const fast = dx / Math.max(1, ev.timeStamp - at) > 0.5 && dx > 40;
+    const fast = dx / Math.max(1, ev.timeStamp - at) > 0.5 && dx > 60;
     const ms = still() ? 0 : 200;
     v.style.transition = ms ? `transform ${ms}ms ${EASE}` : "none";
     if (go && (dx > w * 0.35 || fast)) {
@@ -3205,7 +3276,7 @@
     sendChange({ op: "sendNow" }, "Send a fresh copy");
   });
 
-  // The "more" sheet: about, copy link, forget this phone.
+  // Settings (the "more" sheet): pairing, your PCs, notifications, unpair.
   const about = $("about");
   // The PCs that send here: every PC in Sync PCs shares this phone's pairing
   // (Hireling keeps it in the sync folder), so adding a PC is done there.
@@ -3230,26 +3301,25 @@
       : "";
     return `<h3>Your PCs</h3>${rows}${nudge}<p class="faint small hint">Each sends here after you play on it. ${add}</p>`;
   }
-  let forgetArmed = null;
-  function disarmForget() {
-    clearTimeout(forgetArmed);
-    forgetArmed = null;
-    $("forget").textContent = "Forget this phone";
+  // What this phone is paired with, first: the PC (or how many), and how
+  // fresh its copy is. Not paired, or looking at the example: how to pair.
+  function pairStatusHtml() {
+    const s = S.snap;
+    if (S.state === "example")
+      return `<p>This is an example with made-up characters, not your data.</p><button class="btn primary wide" type="button" id="about-pair">Pair with your PC</button>`;
+    if (!S.pairing) return `<p class="pair-line"><span class="dot none"></span><b>Not paired with a PC</b></p><p class="faint small" id="about-copy">Close this and follow the two steps to pair.</p>`;
+    if (!s) return `<p class="pair-line"><span class="dot upd"></span><b>Paired, nothing shown yet</b></p><p class="faint small" id="about-copy">Your PC hasn't sent a copy this phone could read.</p>`;
+    const n = Array.isArray(s.pcs) ? s.pcs.length : 0;
+    return `<p class="pair-line"><span class="dot ok"></span><b>Paired with ${n > 1 ? `${n} PCs` : esc(s.machineName || "your PC")}</b></p>
+      <p class="faint small" id="about-copy">This copy was made ${esc(fmtWhen(s.madeMs / 1000))} by Hireling ${esc(s.appVersion || "")} on ${esc(s.machineName || "your PC")}${S.fetchedMs ? `, fetched ${esc(since(S.fetchedMs))}` : ""}. It's encrypted on your PC with a key only this phone has.</p>`;
   }
   $("more").addEventListener("click", () => {
     const s = S.snap;
-    $("about-copy").textContent = S.state === "example"
-      ? "This is an example with made-up characters, not your data. Pair this phone to see yours."
-      : s
-      ? `This copy was made ${fmtWhen(s.madeMs / 1000)} by Hireling ${s.appVersion || ""} on ${s.machineName || "your PC"}${S.fetchedMs ? `, fetched ${since(S.fetchedMs)}` : ""}.`
-      : S.pairing
-        ? "Paired, nothing shown yet."
-        : "Not paired yet.";
+    $("about-status").innerHTML = pairStatusHtml();
     $("pcs").innerHTML = S.state === "example" || S.pairing ? pcsHtml(s) : "";
     $("copy-link").textContent = "Copy this phone's link";
     $("copy-link").disabled = !S.pairing;
-    $("forget").disabled = !S.pairing;
-    disarmForget();
+    for (const el of about.querySelectorAll(".paired-only")) el.hidden = !S.pairing;
     drawNotify();
     loadNotify().then(drawNotify);
     openSheet(about);
@@ -3272,13 +3342,33 @@
       $("copy-link").textContent = "Couldn't copy here";
     }
   });
+  // From the example's Settings: straight to pairing.
+  about.addEventListener("click", (ev) => {
+    if (!ev.target.closest("#about-pair")) return;
+    closeAbout();
+    endExample();
+    S.snap = null;
+    S.built = {};
+    refresh();
+  });
+  // Pair with a different PC (the app): scan its code; the new pairing
+  // replaces this one only once a code has been read.
+  $("pair-other").addEventListener("click", () => {
+    closeAbout();
+    scanCode();
+  });
+  // Unpair asks first, and says what it does and doesn't do.
   $("forget").addEventListener("click", () => {
-    if (!forgetArmed) {
-      $("forget").textContent = "Tap again to forget";
-      forgetArmed = setTimeout(disarmForget, 4000);
-      return;
-    }
-    disarmForget();
+    if (!S.pairing) return;
+    closeAbout();
+    const pc = S.snap?.machineName ? esc(S.snap.machineName) : "your PC";
+    $("info-body").innerHTML = `<div class="tip"><div><h2 id="info-title">Unpair this phone?</h2></div>
+      <p>Your characters, dues, sales and items are removed from this phone, and its widgets and reminders stop.</p>
+      <p class="faint small">Hireling on ${pc} keeps sending until you choose <b>Stop sending</b> in Hireling → Phone. To pair again, scan the code there.</p></div>
+      <div class="sheet-actions"><button class="btn" type="button" data-act="unpair-no">Cancel</button><button class="btn danger solid" type="button" data-act="unpair-yes">Unpair</button></div>`;
+    openSheet($("info"));
+  });
+  function unpair() {
     store.del(PAIR_KEY);
     store.del(COPY_KEY);
     store.del(TEXTS);
@@ -3297,9 +3387,10 @@
     ui.collOpen = null;
     ui.items = { q: "" };
     ui.officer = {};
-    closeAbout();
+    S.justPaired = false;
     render();
-  });
+    toast("Unpaired. Nothing from your PC is kept on this phone.");
+  }
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
