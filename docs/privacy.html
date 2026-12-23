@@ -25,15 +25,17 @@
 
   <main class="wrap prose">
     <h1>Privacy</h1>
-    <p class="lead">Hireling and the Hireling iPhone app have no accounts, no analytics, no ads and no tracking. Nothing about you is collected, sold or shared. This page lists everything they send anywhere.</p>
-    <p class="quiet">Last updated 3 December 2026.</p>
+    <p class="lead">Hireling and the Hireling iPhone app have no accounts, no analytics, no ads and no tracking. Nothing about you is sold, or used for ads or tracking. The only thing kept from your phone that isn't encrypted is its push token, explained below. This page lists everything they send anywhere.</p>
+    <p class="quiet">Last updated 23 December 2026.</p>
 
     <h2>The iPhone app</h2>
     <ul>
       <li><b>What it shows</b> is a copy that Hireling on your PC sends after each game session: your guild dues, what your characters know, where your items are, and your characters. Hireling encrypts it on your PC with a key that only your phone has. The key reaches the phone in the QR code you scan, and never goes anywhere else.</li>
       <li><b>Where the copy waits</b> is Hireling's relay, a small service on Cloudflare. It stores the encrypted copy under a random name, and can't read it. A copy nobody updates is deleted after 60 days; stopping or pairing a different phone in Hireling deletes it straight away.</li>
+      <li><b>Changes you make on the phone</b>, like a guild's goal, a payment or a price to watch, are encrypted with the same key and wait at the relay for Hireling on your PC to pick up. The relay can't read them. Once they're 30 days old, it deletes them the next time your PC checks in, and otherwise along with the copy.</li>
       <li><b>On your phone</b>, the app keeps the encrypted copy and the key so it works offline, and the widgets and notifications are made on the phone from that copy. Deleting the app, or <b>Unpair this phone</b> in the app, removes them.</li>
-      <li><b>Notifications</b>, if you turn them on: reminders (dues, research, riding) are scheduled on the phone. So the app can be told a new copy is in, the relay keeps this phone's push token (an address Apple gives the app on your phone, which identifies nothing else), and learns whether a copy has new sales, so the "new sales" notification shows. The app writes what sold itself, from the copy it decrypts. Apple delivers the notification. Forgetting the phone, or deleting the app, removes the token.</li>
+      <li><b>Your phone's push token</b> is an address Apple gives the app on your phone. Once you pair, the app sends it to the relay, which keeps it beside the encrypted copy and uses it only to tell the app, through Apple, that a new copy is in. That keeps the widgets current, so it's sent even with notifications off. It isn't tied to a name, email or account. <b>Unpair this phone</b> removes it, and so does stopping or pairing a different phone in Hireling. If you delete the app, the relay removes it once Apple says the app is gone, the next time a copy comes in.</li>
+      <li><b>Notifications</b>, if you turn them on: reminders (dues, research, riding) are scheduled on the phone. The relay learns whether a copy has new sales, so the "new sales" notification shows; the app writes what sold itself, from the copy it decrypts.</li>
       <li><b>The camera</b> is used only to scan Hireling's QR code, when you tap <b>Scan the QR code</b>. Nothing it sees is stored or sent.</li>
       <li><b>Icons</b>: in Knowledge → Collections, the pictures of collectibles, achievements and reward items load from UESP's copy of the game's icons (esoicons.uesp.net), and opening a collectible loads its picture from the UESP wiki (images.uesp.net), like pictures on any web page. UESP sees your phone's IP address and which pictures it asks for, nothing else.</li>
       <li>The app has no analytics or crash reporting of its own. If you share crash reports with developers in your iPhone's settings, Apple may pass them on; they don't include your Hireling data.</li>
@@ -50,7 +52,7 @@
           <tr><th>Tamriel Trade Centre</th><td>Refreshing TTC prices, if you use it</td><td>A request for the public price table for your region.</td></tr>
           <tr><th>GitHub</th><td>Checking for a new version of Hireling</td><td>A request for the latest version's details.</td></tr>
           <tr><th>Hireling's feedback service</th><td>Only when you press Send in Send feedback</td><td>What you typed, a contact name if you gave one, and the setup details and log lines shown to you first, if you leave them ticked (account and character names and your user folder are taken out). It becomes a public GitHub issue.</td></tr>
-          <tr><th>Hireling's phone relay</th><td>Only after you pair a phone</td><td>The encrypted copy described above. Like any website, the relay sees the IP address that connects to it (your PC's, and your phone's when it fetches); it keeps only a count of uploads per address for the hour, to stop abuse.</td></tr>
+          <tr><th>Hireling's phone relay</th><td>Only after you pair a phone</td><td>The encrypted copy described above. Like any website, the relay sees the IP address that connects to it (your PC's, and your phone's when it fetches); it keeps only a count of what each address sent that hour, to stop abuse.</td></tr>
         </tbody>
       </table>
     </div>

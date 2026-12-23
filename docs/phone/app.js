@@ -22,6 +22,16 @@
   if (APP) document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
   if (APP) document.documentElement.classList.add("in-app");
 
+  // The app's web view ignores links that ask for a new window, so the app
+  // opens them in the browser itself.
+  if (APP)
+    document.addEventListener("click", (ev) => {
+      const a = ev.target.closest?.('a[target="_blank"]');
+      if (!a) return;
+      ev.preventDefault();
+      native("plugin:hireling|open_link", { url: a.href }).catch(() => toast("Couldn't open the link"));
+    });
+
   // ---------- helpers ----------
   const $ = (id) => document.getElementById(id);
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };

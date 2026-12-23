@@ -519,6 +519,8 @@ html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
 .act-row.danger { color: var(--bad); }
 .act-row:active { opacity: .6; }
 html:not(.in-app) .app-only { display: none; }
+.about-links { display: flex; gap: 24px; margin: 10px 0 0; padding-top: 4px; border-top: 1px solid var(--line); }
+.about-links a { display: flex; align-items: center; min-height: 44px; }
 .btn.danger.solid { background: var(--bad); color: var(--bg); border-color: transparent; }
 .pcs { margin: 4px 0 10px; }
 .pcs h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; }
@@ -529,7 +531,8 @@ html:not(.in-app) .app-only { display: none; }
 .small-print { margin: 6px 0; }
 
 /* ---------- an item's details (tap an item) ---------- */
-.i-row { cursor: pointer; border-radius: 10px; transition: background-color .15s; }
+/* No rounded corners: they'd curl the line between rows. */
+.i-row { cursor: pointer; transition: background-color .15s; }
 .i-row:active { background: var(--line); transition-delay: .1s; }
 .i-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .item-sheet h2, .info-sheet h2 { margin-bottom: 2px; font-size: 1.1rem; }
