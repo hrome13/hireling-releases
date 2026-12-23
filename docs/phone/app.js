@@ -31,6 +31,8 @@
   const plural = (n, one, many = one + "s") => `${n.toLocaleString()} ${n === 1 ? one : many}`;
   const fmtDay = (secs) => new Date(secs * 1000).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
   const fmtWhen = (secs) => new Date(secs * 1000).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  // Within the week, the day's name says it: short enough for one line.
+  const fmtDayTime = (secs) => new Date(secs * 1000).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
   function since(ms) {
     if (!ms) return "";
     const d = (Date.now() - ms) / 1000;
@@ -556,8 +558,8 @@
   const MESSAGES = {
     unpaired: () => ({
       title: "Pair with your PC",
-      body: `<p class="faint">Your characters, guild dues, sales and items from Hireling, updated after each game session.</p>
-        <ol class="steps"><li><span>On your PC, open Hireling and go to <b>Phone</b>.</span></li><li><span>${APP ? "Scan the QR code it shows." : "Scan the QR code it shows with this phone's camera."}</span></li></ol>`,
+      body: `<p class="faint">Your characters, dues, sales and items from Hireling.</p>
+        <ol class="steps"><li><span>On your PC: Hireling → <b>Phone</b></span></li><li><span>${APP ? "Scan the QR code it shows." : "Scan its QR code with your camera."}</span></li></ol>`,
       scan: APP,
       paste: true,
       example: true,
@@ -929,30 +931,31 @@
     const pct = goal ? (g.counted / goal) * 100 : g.met ? 100 : 0;
     const alt = rule?.payInstead && !rule.paymentsTopUp ? rule.payInstead : 0;
     const lw = g.lastWeek;
-    const parts = rule && (rule.countPurchases || rule.paymentsTopUp) ? ` <span class="faint">(${["sales", rule.countPurchases ? "purchases" : "", rule.paymentsTopUp ? "payments" : ""].filter(Boolean).join(" + ")})</span>` : "";
+    const counts = rule && (rule.countPurchases || rule.paymentsTopUp) ? ["sales", rule.countPurchases ? "purchases" : "", rule.paymentsTopUp ? "payments" : ""].filter(Boolean).join(" + ") : "";
     const progress = rule
       ? `<div class="bar"><div class="fill ${g.met ? "met" : g.status === "atRisk" ? "risk" : ""}" data-w="${pct}"></div></div>
-         <p class="line">${goal ? `<b>${gp(g.counted)}</b> of ${gp(goal)} gold${parts}` : ""}${alt ? `${goal ? " · or " : ""}pay ${gp(alt)} <span class="faint">(${gp(g.paid)} paid)</span>` : ""}${g.met ? ` <span class="c-ok">✓ done for this week</span>` : goal && g.remaining ? `<span class="faint"> · </span><b>${gp(g.remaining)}</b> <span class="faint">to go</span>` : ""}</p>`
+         <p class="line du-line">${goal ? `<span><b>${gp(g.counted)}</b> of ${gp(goal)} gold</span>${!g.met && g.remaining ? ` <span><b>${gp(g.remaining)}</b> <span class="faint">to go</span></span>` : ""}` : `<span>Pay <b>${gp(alt)}</b> gold</span>`}</p>`
       : g.suggested && !g.suggested.none && !saysHidden(g)
         ? ""
         : `<p class="faint line">No weekly goal set for this guild. Set one to see your progress here.</p>`;
     const stale = !g.dataUntil || g.dataUntil < d.weekStart;
-    const lwText = lw ? `${gp(lw.counted)}${lw.met === true ? ` <span class="c-ok">✓</span>` : lw.met === false ? ` <span class="c-bad">✗</span>` : ""}` : "–";
-    const lwSub = lw ? (lw.met === true ? "met" : lw.met === false ? "not met" : `week of ${esc(fmtDay(lw.start))}`) : "";
+    const lwSub = lw?.met === true ? ` <span class="c-ok">✓ met</span>` : lw?.met === false ? ` <span class="c-bad">✗ not met</span>` : "";
     return `<section class="card" data-guild="${esc(g.guildId ?? "")}">
       <div class="card-head"><span class="dot ${cls}"></span><h2>${esc(g.guild)}</h2><span class="status c-${cls}">${label}</span></div>
       ${duesAboutHtml(g, d.guilds.indexOf(g))}
       ${progress}
       ${duesSaysHtml(g, d.guilds.indexOf(g))}
-      <div class="stats">
-        ${stat("Sold", gp(g.sold), plural(g.soldCount || 0, "sale"))}
-        ${stat("Bought", gp(g.bought))}
-        ${stat("Paid", gp(g.paid))}
-        ${stat("Last week", lwText, lwSub)}
-      </div>
+      <p class="du-facts">
+        <span>Sold <b>${gp(g.sold)}</b>${g.soldCount ? ` (${plural(g.soldCount, "sale")})` : ""}</span>
+        ${g.bought ? `<span>Bought <b>${gp(g.bought)}</b></span>` : ""}
+        ${g.paid ? `<span>Paid <b>${gp(g.paid)}</b></span>` : ""}
+        ${lw ? `<span>Last week <b>${gp(lw.counted)}</b>${lwSub}</span>` : ""}
+        ${goal && alt ? `<span>or pay ${gp(alt)} instead</span>` : ""}
+        ${counts ? `<span>Counts ${counts}</span>` : ""}
+      </p>
       ${stale ? `<p class="faint note">Hireling hasn't seen any of this week's guild history yet${g.dataUntil ? ` (newest sale it knows of: ${esc(fmtDay(g.dataUntil))})` : ""}. The game saves it when you log out.</p>` : ""}
       ${duesEditHtml(g, d)}
-      ${g.guildId != null ? officerHtml(g.guildId) : ""}
+      ${g.guildId != null && ui.officer[g.guildId]?.open ? officerHtml(g.guildId) : ""}
     </section>`;
   }
 
@@ -976,7 +979,7 @@
             .join("")}${payWait.map((x) => `<div class="pay-row"><span class="faint">now</span><span class="num">${gp(x.action.amount)}</span><span class="faint small grow">${x.action.kind === "deposit" ? "deposit" : "mailed"} · waiting for your PC</span></div>`).join("")}</div>`
         : "";
     const wait = ruleWait ? `<p class="small pend-line">${ruleWait.action.rule.goal || ruleWait.action.rule.payInstead ? `New goal waiting for your PC: ${ruleWait.action.rule.goal ? `${gp(ruleWait.action.rule.goal)} gold` : ""}${ruleWait.action.rule.payInstead ? `${ruleWait.action.rule.goal ? " or " : ""}pay ${gp(ruleWait.action.rule.payInstead)}` : ""}` : "Removing the goal: waiting for your PC"}</p>` : "";
-    const btns = `<div class="row-btns du-btns"><button class="btn small" type="button" data-act="du-edit" data-i="${i}" data-mode="goal" aria-pressed="${mode === "goal"}">${g.rule ? "Edit goal" : "Set a goal"}</button><button class="btn small" type="button" data-act="du-edit" data-i="${i}" data-mode="pay" aria-pressed="${mode === "pay"}">Log a payment</button></div>`;
+    const btns = `<div class="row-btns du-btns"><button class="btn small" type="button" data-act="du-edit" data-i="${i}" data-mode="goal" aria-pressed="${mode === "goal"}">${g.rule ? "Edit goal" : "Set a goal"}</button><button class="btn small" type="button" data-act="du-edit" data-i="${i}" data-mode="pay" aria-pressed="${mode === "pay"}">Log payment</button>${officerBtn(g.guildId)}</div>`;
     let form = "";
     if (mode === "goal") {
       const fresh = { goal: 0, countPurchases: false, payInstead: null, paymentsTopUp: false, remindHours: 48 };
@@ -984,9 +987,9 @@
       const r = pre ? { ...(g.rule || fresh), goal: pre.goal, payInstead: pre.payInstead || null, paymentsTopUp: false } : ruleWait ? ruleWait.action.rule : g.rule || fresh;
       form = `<form class="du-form" data-form="goal" data-i="${i}">${pre ? `<p class="faint small">Filled in from the guild's ${esc(pre.from)}. Check it, then Save.</p>` : ""}
         <label class="field"><span>Weekly sales goal</span><input name="goal" type="number" inputmode="numeric" min="0" step="1" value="${r.goal || ""}" placeholder="e.g. 50000"></label>
-        <label class="toggle"><input type="checkbox" name="countPurchases" ${r.countPurchases ? "checked" : ""}><span>What I buy from the guild's trader counts too</span></label>
+        <label class="toggle"><input type="checkbox" name="countPurchases" ${r.countPurchases ? "checked" : ""}><span>My guild trader purchases count</span></label>
         <label class="field"><span>Or pay instead (optional)</span><input name="payInstead" type="number" inputmode="numeric" min="0" step="1" value="${r.payInstead || ""}" placeholder="gold, deposited or mailed"></label>
-        <label class="toggle"><input type="checkbox" name="paymentsTopUp" ${r.paymentsTopUp ? "checked" : ""}><span>Payments add to my sales instead (pay the difference)</span></label>
+        <label class="toggle"><input type="checkbox" name="paymentsTopUp" ${r.paymentsTopUp ? "checked" : ""}><span>Payments top up my sales</span></label>
         <label class="field"><span>Warn me before the week ends</span><select name="remindHours">${[[12, "12 hours"], [24, "1 day"], [48, "2 days"], [72, "3 days"]].map(([v, l]) => `<option value="${v}" ${Number(r.remindHours || 48) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         <div class="row-btns"><button class="btn primary" type="submit">Save</button>${g.rule ? `<button class="btn quiet" type="button" data-act="du-clear" data-i="${i}">Remove goal</button>` : ""}<button class="btn quiet" type="button" data-act="du-edit" data-i="${i}" data-mode="">Cancel</button></div>
       </form>`;
@@ -1013,6 +1016,9 @@
 
   const officerReports = (gid) => (S.snap.officer || []).filter((r) => r.guildId === gid).sort((a, b) => b.weekStart - a.weekStart);
 
+  /** Opens a guild's members, beside the dues buttons on its card. */
+  const officerBtn = (gid) => (gid != null && officerReports(gid).length && !ui.officer[gid]?.open ? `<button class="btn small" type="button" data-act="officer" data-gid="${gid}" aria-label="Guild members">Members</button>` : "");
+
   function officerHtml(gid) {
     const reps = officerReports(gid);
     if (!reps.length) return "";
@@ -1024,14 +1030,14 @@
     const goal = r.rule?.goal || 0;
     const met = r.members.filter((m) => m.met === true).length;
     const summary = r.rule
-      ? `<b>${met} of ${r.members.length}</b> met ${goal ? `the ${gp(goal)} gold goal` : "dues"} · guild sold ${gp(r.guildSold)} gold`
-      : `${plural(r.members.length, "member")} sold or deposited · guild sold ${gp(r.guildSold)} gold <span class="faint">· set a goal in Hireling to see who's short</span>`;
+      ? `<b>${met} of ${r.members.length}</b> met ${goal ? `the ${gp(goal)} gold goal` : "dues"}`
+      : `${plural(r.members.length, "member")} sold or deposited`;
     return `<div class="officer" data-gid="${gid}">
       <div class="officer-head"><h3>Guild members</h3><button class="link" type="button" data-act="officer" data-gid="${gid}">Hide</button></div>
       <div class="seg" role="group" aria-label="Week">${seg}</div>
       ${freshHtml(r)}
       <p class="line">${summary}</p>
-      <p class="faint small">Week of ${esc(fmtDay(r.weekStart))}. Members with no sales or deposits that week aren't in the game's history, so they aren't listed.</p>
+      <p class="faint small">${r.rule ? "" : "Set a goal in Hireling to see who's short. "}The guild sold ${gp(r.guildSold)} gold. Week of ${esc(fmtDay(r.weekStart))}. Members with no sales or deposits that week aren't in the game's history, so they aren't listed.</p>
       <input class="search" type="search" data-oq="${gid}" placeholder="Find a member" value="${esc(o.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find a member">
       <div class="list members" id="members-${gid}">${membersHtml(r, o.q)}</div>
     </div>`;
@@ -1070,10 +1076,12 @@
     const now = nowS();
     const head = d.weekEnd
       ? now < d.weekEnd
-        ? `<p class="lead">Week ends <b>${esc(fmtWhen(d.weekEnd))}</b> <span class="faint">· ${esc(leftText(d.weekEnd - now))}</span></p>`
+        ? `<p class="lead">Week ends <b>${esc(fmtDayTime(d.weekEnd))}</b> <span class="faint">· ${esc(leftText(d.weekEnd - now))}</span></p>`
         : `<p class="lead">This copy's trader week ended ${esc(fmtWhen(d.weekEnd))}. <span class="faint">Hireling sends the new week after your next session.</span></p>`
       : "";
-    const sub = `<p class="faint small">When trader bids close${d.server ? ` on ${esc(d.server)}` : ""}. Sales come from the game's own guild history${d.mmFound ? " and Master Merchant" : ""}, as of your last logout${d.savedMs ? ` (${esc(since(d.savedMs))})` : ""}.</p>`;
+    const sub = `<p class="faint small">Sales as of your last logout${d.savedMs ? ` (${esc(since(d.savedMs))})` : ""}.</p>`;
+    // How it's worked out, under the guilds: worth knowing once, not every visit.
+    const foot = `<p class="faint small du-foot">The week ends when trader bids close${d.server ? ` on ${esc(d.server)}` : ""}. Sales come from the game's own guild history${d.mmFound ? " and Master Merchant" : ""}.</p>`;
     const seen = new Set(d.guilds.map((g) => g.guildId));
     const extra = [];
     for (const r of S.snap.officer || []) {
@@ -1090,7 +1098,8 @@
       head +
       sub +
       (cards ||
-        `<section class="card"><h2>No guild trading found</h2><p class="faint">Hireling reads your sales from the guild history the game saves on your PC. Log in, open a guild's store or history once, log out, and it shows up here after your next session.</p></section>`);
+        `<section class="card"><h2>No guild trading found</h2><p class="faint">Hireling reads your sales from the guild history the game saves on your PC. Log in, open a guild's store or history once, log out, and it shows up here after your next session.</p></section>`) +
+      foot;
     setWidths(el);
   }
 
@@ -1137,6 +1146,8 @@
     return `<div class="seg ctl wide" role="group" aria-label="Show">${b("known", "Motifs &amp; recipes")}${b("coll", "Collections")}</div>`;
   }
 
+  /** What kind it is, unless its name already says ("Praxis: …", "Crafting Motif 15: …"). */
+  const kindTag = (i) => (String(i.name).includes(":") ? "" : `<span class="tag">${esc(catLabel(i.category))}</span>`);
   function renderKnows(el) {
     if (ui.knows.mode === "coll" && (S.snap.collections || []).length) return renderColl(el);
     const list = S.snap.knowledge || [];
@@ -1198,13 +1209,13 @@
             ${have.length ? `<div class="who"><span class="faint">Known by</span> ${namesByAcct(have)}</div>` : ""}
             ${lack.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${namesByAcct(lack)}</span></div>` : ""}
             ${others.length ? `<div class="who faint">Also known by ${namesByAcct(others)}</div>` : ""}</div>
-            <span class="tag">${esc(catLabel(i.category))}</span></div>`;
+            ${kindTag(i)}</div>`;
           }
           return `<div class="row k-row"><div class="grow"><div class="name">${esc(i.name)}</div>
             <div class="who">${kb.length ? `<span class="faint">Known by</span> ${namesByAcct(kb)}` : `<span class="c-upd">No character knows this</span>`}</div>
             ${ub.length && kb.length ? `<div class="who"><span class="faint">Not known by</span> <span class="c-upd">${namesByAcct(ub)}</span></div>` : ""}
             ${!ub.length && kb.length ? `<div class="who faint">Every character knows this</div>` : ""}</div>
-            <span class="tag">${esc(catLabel(i.category))}</span></div>`;
+            ${kindTag(i)}</div>`;
         })
         .join("") +
       more(total, out.length);
@@ -2101,12 +2112,12 @@
     const back = `<button class="back" type="button" data-act="char-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Characters</button>`;
     const who = [c.champion ? "Champion" : c.level ? `Level ${c.level}` : "", c.class, c.race].filter(Boolean).join(" · ");
     const where = [c.alliance, c.account, c.server].filter(Boolean).join(" · ");
-    const money = [["Alliance points", c.alliancePoints], ["Tel Var", c.telVar], ["Writ vouchers", c.writVouchers]].filter(([, v]) => v != null);
+    const money = [["Gold", c.gold], ["Alliance points", c.alliancePoints], ["Tel Var", c.telVar], ["Writ vouchers", c.writVouchers]].filter(([, v]) => v != null);
     const head = `<section class="card ch-page" data-char="${esc(c.name)}">
         <div class="card-head ch-head"><button class="star" type="button" data-act="star" data-key="${esc(key)}" aria-pressed="${stars.has(key)}" aria-label="${stars.has(key) ? "Unstar" : "Star"} ${esc(c.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z" stroke-linejoin="round"/></svg></button>
           <div class="grow">${who ? `<div>${esc(who)}</div>` : ""}${where ? `<div class="faint small">${esc(where)}</div>` : ""}</div>
-          ${c.gold != null ? `<div class="right"><div class="num big">${gp(c.gold)}</div><div class="faint small">gold</div></div>` : ""}</div>
-        ${money.length ? `<dl class="facts three money">${money.map(([l, v]) => `<div><dt>${l}</dt><dd class="num">${gp(v)}</dd></div>`).join("")}</dl>` : ""}
+</div>
+        ${money.length ? `<dl class="facts${money.length === 3 ? " three" : ""} money">${money.map(([l, v]) => `<div><dt>${l}</dt><dd class="num">${gp(v)}</dd></div>`).join("")}</dl>` : ""}
       </section>`;
     const shards = frac(c.skyshards);
     const facts = `<section class="card"><h2>Skills and riding</h2><dl class="facts">
@@ -2332,7 +2343,7 @@
           <div class="faint small">Change ${pct(w.changePct)} · since added ${pct(w.sinceAddedPct)}${v?.dealUnder != null ? ` · deal under ${gold(v.dealUnder)}` : ""}${target != null ? ` · your target ${gold(target)}${targets.has(w.key) ? " (waiting for your PC)" : ""}` : ""}</div>
           ${!v ? `<div class="faint small">no longer in TTC's table</div>` : ""}
           ${editing ? `<form class="watch-target" data-form="watch-target" data-key="${esc(w.key)}"><input name="target" type="number" inputmode="numeric" min="0" placeholder="Alert at or below (gold)" value="${target ?? ""}"><button class="btn small primary" type="submit">Save</button><button class="btn small quiet" type="button" data-act="watch-edit" data-key="">Cancel</button></form>` : `<div class="row-btns small-btns"><button class="link small" type="button" data-act="watch-edit" data-key="${esc(w.key)}">${target != null ? "Change target" : "Set a target"}</button><button class="link small" type="button" data-act="watch-remove" data-key="${esc(w.key)}" data-name="${esc(w.item?.name)}">Stop watching</button></div>`}</div>
-          <div class="right"><div class="num">${gold(w.fairNow)}</div>${link ? `<a class="small" href="${esc(link)}" target="_blank" rel="noopener noreferrer">TTC listings</a>` : ""}</div></div>`;
+          <div class="right"><div class="num">${gold(w.fairNow)}</div>${link ? `<a class="small ttc-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">TTC listings</a>` : ""}</div></div>`;
       })
       .join("")}${adds.map((x) => `<div class="row w-row"><div class="grow"><div class="name">${esc(x.action.name)}</div><div class="faint small">waiting for your PC to add it</div></div></div>`).join("")}${add}</section>`;
   }
@@ -2776,6 +2787,13 @@
   function redrawOfficer(gid) {
     const card = document.querySelector(`#v-dues [data-guild="${gid}"]`);
     if (!card) return;
+    // On a card with dues the button sits among theirs, the members below.
+    const btns = card.querySelector(".du-btns");
+    if (btns) {
+      btns.querySelector('[data-act="officer"]')?.remove();
+      btns.insertAdjacentHTML("beforeend", officerBtn(gid));
+      if (!ui.officer[gid]?.open) return card.querySelector(".officer")?.remove();
+    }
     const old = card.querySelector(`.officer[data-gid="${gid}"], button[data-act="officer"][data-gid="${gid}"]`);
     const tmp = document.createElement("div");
     tmp.innerHTML = officerHtml(gid);
@@ -2982,7 +3000,7 @@
   const FIND_SHOW = 4;
   function findHtml(q) {
     const ws = words(q);
-    if (!ws.length) return `<p class="faint empty">Type a character, a guild, an item, a motif or recipe, or something you sold.</p>`;
+    if (!ws.length) return `<p class="faint empty">Characters, guilds, items, sales, recipes…</p>`;
     const snap = S.snap;
     const has = (str) => matches(String(str || "").toLowerCase(), ws);
     const row = (kind, v, name, detail, cls = "") => `<button type="button" class="find-row" data-act="find-go" data-kind="${kind}" data-v="${esc(v)}"><span class="grow"><span class="name${cls}">${name}</span><span class="faint small">${detail}</span></span><span class="faint" aria-hidden="true">›</span></button>`;
@@ -3306,7 +3324,7 @@
   function pairStatusHtml() {
     const s = S.snap;
     if (S.state === "example")
-      return `<p>This is an example with made-up characters, not your data.</p><button class="btn primary wide" type="button" id="about-pair">Pair with your PC</button>`;
+      return `<p>This is an example, not your data.</p><button class="btn primary wide" type="button" id="about-pair">Pair with your PC</button>`;
     if (!S.pairing) return `<p class="pair-line"><span class="dot none"></span><b>Not paired with a PC</b></p><p class="faint small" id="about-copy">Close this and follow the two steps to pair.</p>`;
     if (!s) return `<p class="pair-line"><span class="dot upd"></span><b>Paired, nothing shown yet</b></p><p class="faint small" id="about-copy">Your PC hasn't sent a copy this phone could read.</p>`;
     const n = Array.isArray(s.pcs) ? s.pcs.length : 0;

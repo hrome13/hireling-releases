@@ -10,6 +10,8 @@
   --bar-shadow: 0 1px 10px rgba(0, 0, 0, .35);
   /* The bars (top, tabs) are glass: see-through, the page blurred behind. */
   --glass: rgba(31, 35, 42, .6);
+  /* The tab bar's labels are small: enough of its own colour to read them on. */
+  --glass-tabs: rgba(31, 35, 42, .92);
   --glass-line: rgba(255, 255, 255, .14);
   --glass-shadow: 0 8px 28px rgba(0, 0, 0, .4);
   --fill: rgba(120, 124, 134, .24);
@@ -44,6 +46,7 @@
     --bar-line: #d3d8df;
     --bar-shadow: 0 1px 10px rgba(20, 30, 50, .08);
     --glass: rgba(255, 255, 255, .62);
+    --glass-tabs: rgba(255, 255, 255, .92);
     --glass-line: rgba(20, 30, 50, .1);
     --glass-shadow: 0 8px 28px rgba(20, 30, 50, .16);
     --fill: rgba(118, 122, 132, .14);
@@ -93,7 +96,7 @@ body.has-tabs { padding-bottom: calc(var(--tabs-h) + var(--tabs-b) + 20px); }
 body.has-tabs::after {
   content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none;
   height: calc(var(--tabs-h) + var(--tabs-b) + 28px);
-  background: linear-gradient(to bottom, transparent 50%, var(--bg));
+  background: linear-gradient(to bottom, transparent 15%, var(--bg) 85%);
 }
 html.scanning body::after, html.locked body::after { display: none; }
 a { color: var(--accent); text-underline-offset: 2px; }
@@ -318,7 +321,7 @@ main {
 .crafters p { margin: 10px 0 -4px; }
 .crafters { margin-bottom: 16px; }
 .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; color: var(--muted); cursor: pointer; }
-.toggle input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+.toggle input { flex: none; width: 1.35rem; height: 1.35rem; accent-color: var(--accent); margin: 0; }
 
 .list { margin-top: 6px; }
 .count { margin: 6px 0 2px; }
@@ -348,8 +351,8 @@ main {
 /* characters */
 .ch-head { align-items: flex-start; }
 /* Star a character to keep it at the top. */
-.star { flex: none; width: 40px; height: 40px; margin: -8px -4px -8px -10px; display: grid; place-items: center; border: 0; background: transparent; color: var(--faint); cursor: pointer; border-radius: 10px; }
-.star svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.star { flex: none; width: max(40px, 2.4rem); height: max(40px, 2.4rem); margin: -8px -4px -8px -10px; display: grid; place-items: center; border: 0; background: transparent; color: var(--faint); cursor: pointer; border-radius: 10px; }
+.star svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .star[aria-pressed="true"] { color: #f5c542; }
 .star[aria-pressed="true"] svg { fill: currentColor; }
 .star.pop svg { animation: star-pop .3s var(--ease-out); }
@@ -370,7 +373,7 @@ main {
 /* A character's card opens their page. */
 .ch[data-key] { cursor: pointer; }
 .ch-go { flex: none; width: 32px; height: 40px; margin: -8px -10px -8px -4px; display: grid; place-items: center; border: 0; background: transparent; color: var(--faint); cursor: pointer; border-radius: 10px; }
-.ch-go svg { width: 18px; height: 18px; }
+.ch-go svg { width: 1.1rem; height: 1.1rem; }
 .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 0 4px -8px; padding: 0 10px 0 2px; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; border-radius: 10px; }
 .back svg { width: 22px; height: 22px; }
 .back:active { opacity: .6; }
@@ -417,7 +420,7 @@ main {
   height: var(--tabs-h);
   padding: 0 4px;
   border-radius: calc(var(--tabs-h) / 2);
-  background: var(--glass);
+  background: var(--glass-tabs);
   -webkit-backdrop-filter: blur(22px) saturate(1.8);
   backdrop-filter: blur(22px) saturate(1.8);
   border: 1px solid var(--glass-line);
@@ -529,7 +532,7 @@ html:not(.in-app) .app-only { display: none; }
 .i-row { cursor: pointer; border-radius: 10px; transition: background-color .15s; }
 .i-row:active { background: var(--line); transition-delay: .1s; }
 .i-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.item-sheet h2, .info-sheet h2 { margin-bottom: 2px; font-size: 1.2rem; }
+.item-sheet h2, .info-sheet h2 { margin-bottom: 2px; font-size: 1.1rem; }
 .item-sheet h3, .info-sheet h3 { font-size: .92rem; font-weight: 600; margin: 0 0 4px; }
 .item-sheet p, .info-sheet p { margin: 0; }
 /* A set's, dye's or collectible's sheet (Knowledge → Collections). */
@@ -607,13 +610,17 @@ html.scanning body > :not(#scanner) { visibility: hidden; }
 .notify h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 4px; }
 .notify .btn { margin-top: 6px; }
 .check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
-.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.check input { width: 1.25rem; height: 1.25rem; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 .check > span { display: flex; flex-direction: column; gap: 1px; }
 
 /* "See an example" on the pairing screen, and the example's banner. */
 .example-row { margin: 4px 0 0; }
 .banner.info { color: var(--muted); }
 .banner .link { padding: 0 4px; min-height: 0; }
+/* Small links in the text, with room around them for a finger. */
+.banner .link, .ttc-link { position: relative; }
+.banner .link::after, .ttc-link::after { content: ""; position: absolute; inset: -13px -4px; }
+input:placeholder-shown { text-overflow: ellipsis; }
 
 /* An account's name over its characters, guilds or places (when there's more than one). */
 .acct-head { display: flex; align-items: baseline; gap: 8px; margin: 22px 2px 8px; }
@@ -641,6 +648,10 @@ html.scanning body > :not(#scanner) { visibility: hidden; }
 
 /* ---------- editing dues ---------- */
 .du-btns { margin-top: 10px; }
+.du-btns .btn { padding-left: 11px; padding-right: 11px; }
+.du-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0 0; font-size: .92rem; color: var(--muted); }
+.du-facts b { color: var(--text); font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+.du-foot { margin: 14px 2px 0; }
 .du-btns .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .du-form { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .field { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
@@ -769,3 +780,18 @@ dialog.find.closing { animation: fade-out .16s ease-in forwards; }
 .big-type .right { text-align: left; }
 .big-type .status { white-space: normal; }
 .stat-v, .big { overflow-wrap: anywhere; }
+/* A character's gold goes under the name, so the name keeps its room. */
+.big-type .ch-head .grow { flex: 1 1 0; min-width: 0; }
+.big-type .ch-head .right { order: 1; flex-basis: 100%; }
+.big-type .ch-head .right > div { display: inline-block; margin-right: .3em; }
+/* ---------- one line where it's big ---------- */
+/* Headlines and names keep to one line; a figure that can't share it drops
+   whole, never mid-phrase. dev/phone/test.mjs checks this. */
+h1, h2, h3, .name { text-wrap: balance; }
+.du-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.du-line > span, .du-facts > span { white-space: nowrap; }
+html:not(.big-type) .card-head h2, html:not(.big-type) .i-row .grow > .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:not(.big-type) .coll-stats .stat-v { font-size: .9rem; white-space: nowrap; letter-spacing: -.03em; }
+.big-type .du-facts > span, .big-type .du-line > span { white-space: normal; }
+html:not(.big-type) .du-btns { flex-wrap: nowrap; gap: 8px; }
+html:not(.big-type) .du-btns .btn { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
