@@ -85,7 +85,7 @@ p { margin: 0 0 .9em; }
 .top { border-bottom: 1px solid var(--line); }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 62px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; font-size: 1.08rem; color: var(--text); text-decoration: none; }
-.logo { width: 24px; height: 24px; color: var(--accent); flex: none; }
+.logo { width: 28px; height: 28px; flex: none; }
 .top-nav { display: flex; align-items: center; gap: 24px; font-size: .95rem; }
 .top-nav a:not(.button) { color: var(--muted); text-decoration: none; }
 .top-nav a:not(.button):hover { color: var(--text); }

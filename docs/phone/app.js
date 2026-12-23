@@ -589,7 +589,7 @@
 
   function messageHtml(m) {
     return `<div class="msg">
-      <svg class="msg-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 7v8m-3.5-3.5L12 15l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <img class="msg-logo" src="logo.svg" alt="">
       ${m.title ? `<h1>${esc(m.title)}</h1>` : ""}
       ${m.body}
       ${m.retry ? `<button class="btn primary" type="button" data-act="retry">Try again</button>` : ""}

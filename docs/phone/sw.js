@@ -12,6 +12,7 @@ const SHELL = [
   "style.css",
   "manifest.webmanifest",
   "icon-192.png",
+  "logo.svg",
   "icon-512.png",
   "apple-touch-icon.png",
   "../fonts/fonts.css",

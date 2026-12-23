@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="24" height="24"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3a50a0"/><stop offset="1" stop-color="#131d45"/></linearGradient>
+<linearGradient id="cloak" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#23b892"/><stop offset="1" stop-color="#0b6d5d"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4bdcb5"/><stop offset="1" stop-color="#128a73"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe08a"/><stop offset="1" stop-color="#f3a81f"/></linearGradient>
+<linearGradient id="pack" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c47f45"/><stop offset="1" stop-color="#8a4c22"/></linearGradient>
+<linearGradient id="roll" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f6e7c4"/><stop offset="1" stop-color="#d9bd84"/></linearGradient>
+<radialGradient id="face" cx=".5" cy=".45" r=".6"><stop stop-color="#1a2242"/><stop offset="1" stop-color="#070a18"/></radialGradient>
+<clipPath id="body"><path d="M432 96C640 84 822 196 834 396C840 490 812 560 786 604C872 704 916 860 926 1130H318C318 860 350 700 424 596C368 500 356 350 424 236C450 192 452 140 432 96Z"/></clipPath>
+<clipPath id="tile"><rect x="36" y="36" width="952" height="952" rx="214"/></clipPath>
+</defs><g clip-path="url(#tile)"><rect width="1024" height="1024" fill="url(#sky)"/><g transform="translate(-22 10)">
+<g transform="rotate(5 300 700)"><rect x="92" y="470" width="420" height="640" rx="110" fill="url(#pack)"/>
+<path d="M92 640V580A110 110 0 0 1 202 470H512V710H162Q92 710 92 640Z" fill="#e0a266"/></g>
+<path d="M432 96C640 84 822 196 834 396C840 490 812 560 786 604C872 704 916 860 926 1130H318C318 860 350 700 424 596C368 500 356 350 424 236C450 192 452 140 432 96Z" fill="url(#cloak)"/>
+<path d="M650 196C770 196 838 300 838 410C838 530 768 616 656 616C540 616 470 530 470 410C470 296 540 196 650 196Z" fill="url(#rim)"/>
+<path d="M664 226C780 226 822 326 822 418C822 522 768 594 664 594C560 594 500 522 500 418C500 322 562 226 664 226Z" fill="#0a0e20"/>
+<rect x="572" y="346" width="78" height="128" rx="39" fill="#ffd66b"/><rect x="704" y="346" width="74" height="128" rx="37" fill="#ffd66b"/>
+<circle cx="676" cy="700" r="92" fill="url(#gold)"/>
+</g></g></svg>
