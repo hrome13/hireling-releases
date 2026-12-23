@@ -3319,13 +3319,21 @@
   // The PCs that send here: every PC in Sync PCs shares this phone's pairing
   // (Hireling keeps it in the sync folder), so adding a PC is done there.
   const OS_NAME = { windows: "Windows", macos: "Mac", linux: "Linux" };
+  // From 1.0.10 a PC is added with a code instead, and needs no folder.
+  const hasCodes = (v) => {
+    const [a, b, c] = String(v || "").split(".").map(Number);
+    return a > 1 || (a === 1 && (b > 0 || c >= 10));
+  };
   function pcsHtml(s) {
-    const add = `To add a PC, open Hireling on it → <b>Sync PCs</b> and choose the same folder. It starts sending here by itself.`;
     if (!s) return "";
+    const codes = hasCodes(s.appVersion);
+    const add = codes
+      ? `To add a PC, open Hireling → <b>Phone</b> → <b>Add another PC</b> on one that sends here, and enter its code on the new one.`
+      : `To add a PC, open Hireling on it → <b>Sync PCs</b> and choose the same folder. It starts sending here by itself.`;
     // Older Hireling doesn't say which PCs are in Sync PCs.
     if (!Array.isArray(s.pcs)) return `<p class="faint small hint">Every PC in Hireling's Sync PCs sends to this phone. ${add}</p>`;
     if (!s.pcs.length)
-      return `<h3>Your PCs</h3><p class="faint small">Only ${esc(s.machineName || "your PC")} sends here. To have another PC send too, turn on <b>Sync PCs</b> in Hireling on both, with the same cloud folder.</p>`;
+      return `<h3>Your PCs</h3><p class="faint small">Only ${esc(s.machineName || "your PC")} sends here. ${codes ? add : "To have another PC send too, turn on <b>Sync PCs</b> in Hireling on both, with the same cloud folder."}</p>`;
     const rows = s.pcs
       .map((p) => {
         const stale = !p.thisOne && Date.now() - p.lastSeenMs > 2 * 86400e3;
@@ -3335,7 +3343,7 @@
       .join("");
     const stale = s.pcs.filter((p) => !p.thisOne && Date.now() - p.lastSeenMs > 2 * 86400e3);
     const nudge = stale.length
-      ? `<p class="small hint c-upd">${stale.map((p) => esc(p.name)).join(" and ")} ${stale.length === 1 ? "hasn't" : "haven't"} synced in a while, so ${stale.length === 1 ? "it isn't" : "they aren't"} sending here. Open Hireling there, and check its cloud drive is syncing.</p>`
+      ? `<p class="small hint c-upd">${stale.map((p) => esc(p.name)).join(" and ")} ${stale.length === 1 ? "hasn't" : "haven't"} synced in a while, so ${stale.length === 1 ? "it isn't" : "they aren't"} sending here. Open Hireling there${codes ? "" : ", and check its cloud drive is syncing"}.</p>`
       : "";
     return `<h3>Your PCs</h3>${rows}${nudge}<p class="faint small hint">Each sends here after you play on it. ${add}</p>`;
   }
