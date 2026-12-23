@@ -669,6 +669,7 @@
     const dir = Math.sign(order.indexOf(tab) - order.indexOf(S.tab));
     S.tab = tab;
     document.body.dataset.tab = tab;
+    if (APP && S.state === "example") exampleTab.set(tab);
     $("page-title").textContent = pageTitle(tab);
     for (const b of document.querySelectorAll("#tabs [data-tab]")) {
       if (b.dataset.tab === tab) b.setAttribute("aria-current", "page");
@@ -2455,6 +2456,14 @@
     walk(snap);
     return snap;
   }
+  // iOS can drop the app's page while it's in the background (after a TTC link,
+  // say) and load it again: the example comes back, on the page it was on. Not
+  // after the app is closed: sessionStorage goes with it.
+  const EXAMPLE = "hireling.phone.example";
+  const exampleTab = {
+    get() { try { return sessionStorage.getItem(EXAMPLE); } catch { return null; } },
+    set(tab) { try { tab ? sessionStorage.setItem(EXAMPLE, tab) : sessionStorage.removeItem(EXAMPLE); } catch {} },
+  };
   async function showExample() {
     let snap;
     try {
@@ -2477,6 +2486,7 @@
   function endExample() {
     if (S.state !== "example") return;
     S.state = "unpaired";
+    exampleTab.set(null);
     if (APP) native("plugin:hireling|example", { on: false }).catch(() => {});
   }
 
@@ -3469,11 +3479,17 @@
     takeLinkFromAddress();
     S.pairing = pairing();
     tellNative();
+    const wasExample = exampleTab.get();
     if (APP) native("plugin:hireling|example", { on: false }).catch(() => {}); // left open last time
     await loadNotify();
     if (S.pairing && (await showCached())) S.state = relayBase() ? "ok" : "off";
     render();
     if (S.linkWaiting) askLink();
+    if (APP && !S.pairing && VIEWS[wasExample]) {
+      await showExample();
+      S.tab = wasExample;
+      render();
+    }
     await takeOpened();
     await refresh();
   }
